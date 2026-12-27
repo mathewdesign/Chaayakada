@@ -29,8 +29,18 @@ Run exactly one instance. The seats live in that server's memory, so two instanc
 - `public/index.html`: everything visitors see
 - `server.js`: connects the two
 
-Nothing is stored. Messages are passed to the table and forgotten.
+- `filter.js`: the bad-word lists (English, Malayalam, Manglish, common Hindi). Edit the lists to add or remove words. It stays on the server.
 
-## Before you open it to strangers
+Nothing is saved to disk. Blocks, bans and report counts live in the server's memory and are cleared when it restarts or goes to sleep.
 
-Visitors can mute anyone by tapping their name, messages are limited to 140 characters, and links are never clickable. There is no word filter, reporting or banning yet. Add those before promoting it publicly.
+## Safety
+
+- **Adults only:** visitors must tick "I am 18 or older" before walking in. This is their word, not proof of age.
+- **Bad words:** a message with one is not delivered. Three in an hour and the person is shown out for 10 minutes. Names are checked too.
+- **Block:** tap a name. The two people stop hearing each other and are seated apart when another table is free.
+- **Report:** tap a name, or use the button outside after a visit. Three different people reporting someone within a day shows them out for 24 hours.
+- **Reading reports:** open your host's logs and search for `[REPORT]`. Each line has the name, the reason and the person's last few messages.
+
+The limits are in `RULES` at the top of `public/cafe.js`.
+
+A person can get around a ban by clearing their browser data, because there are no accounts. No filter catches everything, so read the reports.
