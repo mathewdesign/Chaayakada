@@ -1,6 +1,6 @@
 # Naalu Minute Chayakkada
 
-A Kerala tea shop on the web. Enter your name, walk in, sit at a table and talk for four minutes. There are 30 seats. When they are full, new visitors wait on the bench outside and are seated in order.
+A Kerala tea shop on the web. Enter your name, walk in, pick a table for two, four or six, and talk for four minutes. There are 30 seats. When they are full, new visitors wait on the bench outside and are seated in order.
 
 ## Run it on your computer
 
@@ -28,10 +28,39 @@ Run exactly one instance. The seats live in that server's memory, so two instanc
 - `public/cafe.js`: the rules (seats, queue, four-minute timer, who hears what)
 - `public/index.html`: everything visitors see
 - `server.js`: connects the two
+- `pages.js`: the about, prices, terms, refunds, delivery, privacy and contact pages. Your name and email are at the top.
+- `pay.js`: Razorpay payments and refunds
 
 - `filter.js`: the bad-word lists (English, Malayalam, Manglish, common Hindi). Edit the lists to add or remove words. It stays on the server.
 
 Nothing is saved to disk. Blocks, bans and report counts live in the server's memory and are cleared when it restarts or goes to sleep.
+
+## Tables
+
+`TABLES` at the top of `public/cafe.js` lists the chairs at each table. Changing it also means changing the positions in `T` in `public/index.html`.
+
+## Selling time
+
+The menu, prices and minutes are in `MENU` in `public/cafe.js`; the limits are in `SHOP` just below it.
+
+- Order for yourself, or treat someone at your table. A treat costs the same and adds the minutes to both people. The other person must accept first, and one "no thanks" stops further offers from that person.
+- A glass can hold at most 20 minutes, so people waiting outside still get in.
+- The seat is kept for up to 3 minutes while someone pays, even if their phone switches to a UPI app.
+- Every payment either adds time or is refunded automatically.
+
+Right now ordering is **free**: with no Razorpay keys set, guests order without paying and still get the minutes, up to `freeOrders` (3) times a visit. The pages then leave out prices and refunds.
+
+To charge for orders later: In your host's **Environment** settings add:
+
+| Name | Value |
+| --- | --- |
+| `RAZORPAY_KEY_ID` | From Razorpay, Account & Settings, API keys. Start with the test key. |
+| `RAZORPAY_KEY_SECRET` | Shown once with the key |
+| `RAZORPAY_WEBHOOK_SECRET` | A long random password you make up |
+
+In Razorpay add a webhook to `https://YOUR-ADDRESS/razorpay` for the event `payment.captured`, with the same webhook secret. Never put these keys in GitHub.
+
+Logs to watch: `[PAID]`, `[REFUNDED]` and `[PAYMENT NEEDS A LOOK]` (handle that one by hand in Razorpay).
 
 ## Safety
 

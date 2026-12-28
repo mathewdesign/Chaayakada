@@ -46,8 +46,6 @@ input::placeholder{color:#8fb5ab}
 .rain{animation:rain .7s linear infinite}@keyframes rain{to{transform:translate(-24px,120px)}}
 .sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway 6s ease-in-out infinite alternate}@keyframes sway{from{transform:rotate(-1.2deg)}to{transform:rotate(1.4deg)}}
 .steam{animation:steam 3s ease-out infinite}@keyframes steam{0%{opacity:0;transform:translateY(8px)}40%{opacity:.6}100%{opacity:0;transform:translateY(-22px)}}
-.pull{animation:pull 2.6s ease-in-out infinite}@keyframes pull{0%,15%{transform:translateY(0)}50%,65%{transform:translateY(-42px)}100%{transform:translateY(0)}}
-.pour{transform-origin:0 0;animation:pour 2.6s ease-in-out infinite}@keyframes pour{0%,15%{transform:translateY(0) scaleY(.3)}50%,65%{transform:translateY(-42px) scaleY(1)}100%{transform:translateY(0) scaleY(.3)}}
 .walk .f1{animation:step .36s linear infinite alternate}.walk .f2{animation:step .36s linear infinite alternate-reverse}@keyframes step{from{transform:translate(-7px,0)}to{transform:translate(7px,-5px)}}
 .walk .bob{animation:bob .36s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-4px)}}
 .talk{animation:talk .5s ease-in-out 5 alternate}@keyframes talk{to{transform:translateY(-3px)}}
@@ -87,8 +85,14 @@ input::placeholder{color:#8fb5ab}
 #log li{padding:2px 0;overflow-wrap:anywhere}#log b{color:var(--sun);font-weight:600}#log .note{color:var(--soft)}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none}
 #chips button{flex:none;background:var(--deep);padding:6px 14px;font-size:15px}
+#tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-bottom:10px;max-height:46vh;overflow-y:auto}
+#tables button{text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 6px;align-items:center;padding:8px 12px;line-height:1.3}#tables button:disabled{opacity:.5;cursor:default}#tables b{font-weight:600}#tables small{font-size:14px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;grid-column:1/3}
+.chairs{grid-column:2;grid-row:1;display:grid;grid-auto-flow:column;grid-template-rows:8px 8px;gap:3px;justify-content:end}.chairs i{width:11px;height:8px;border-radius:3px;box-shadow:inset 0 0 0 2px #6fa79c}.chairs i.on{background:var(--sun);box-shadow:none}
+#links{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px}#links a{color:var(--soft);padding:6px 0}
 #inside h2{font-size:20px}
-.top button{flex:none}.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.top button{flex:none}.top .row{flex-wrap:nowrap;gap:8px;flex:none}
+#offer:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--sun);color:var(--ink);border-radius:10px;padding:10px 12px;margin-bottom:8px}#offer svg{width:48px;height:42px;flex:none}#offer p{flex:1 1 180px;margin:0;color:var(--ink);line-height:1.3}#offer .go{background:var(--oxide);color:#fff}#offer .quiet{background:#2b140918}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
 @media(min-width:900px){#panel:has(#inside:not([hidden])){justify-content:stretch}#inside{height:100%;display:flex;flex-direction:column}#log{height:auto;flex:1}#chips{flex-wrap:wrap}}
 </style>
 <section id="panel">
@@ -102,6 +106,7 @@ input::placeholder{color:#8fb5ab}
       <button class="go" id="go">Walk in</button>
     </form>
     <p class="small">Adults only. Be kind inside. Bad words are stopped, and anyone who keeps it up is shown out.</p>
+    <nav id="links" aria-label="About this café"><a href="about.html">About</a><a href="pricing.html" id="pl">Menu</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact</a></nav>
     <button class="quiet" id="after" hidden>Report someone from that table</button>
   </div>
   <div id="wait" hidden role="status">
@@ -110,8 +115,15 @@ input::placeholder{color:#8fb5ab}
     <p><strong id="pos" style="color:var(--sun);font-size:20px"></strong></p>
     <button class="quiet" id="quit">Stop waiting</button>
   </div>
+  <div id="choose" hidden>
+    <h2>Pick a table</h2>
+    <p id="soon" style="margin-bottom:8px"></p>
+    <div id="tables"></div>
+    <div class="row"><button class="go" id="any">Seat me anywhere</button><p id="hint" role="status" style="margin:0;flex:1 1 160px;color:var(--sun)"></p></div>
+  </div>
   <div id="inside" hidden>
-    <div class="top"><h2 id="table"></h2><button class="quiet" id="leave">Leave</button></div>
+    <div class="top"><h2 id="table"></h2><div class="row"><button class="go" id="order" hidden>Order</button><button class="quiet" id="leave">Leave</button></div></div>
+    <div id="offer" role="alert" hidden><svg id="oi" viewBox="-24 -34 48 42" aria-hidden="true"></svg><p id="ot"></p><button class="go" id="yes">Accept</button><button class="quiet" id="nah">No thanks</button></div>
     <ul id="log" aria-live="polite" tabindex="0" aria-label="Conversation at your table"></ul>
     <div id="chips"></div>
     <form id="talk" class="row" style="flex-wrap:nowrap"><input id="text" maxlength="140" autocomplete="off" placeholder="Say something" aria-label="Say something to your table"><button class="go">Say</button></form>
@@ -129,11 +141,36 @@ dialog p{margin-bottom:8px}
 #why input{width:20px;min-height:20px;accent-color:var(--sun);flex:none;margin:0}
 #log button{min-height:0;padding:0;background:none;color:var(--sun);font-weight:600;text-decoration:underline;text-decoration-color:#ffd23f70;text-underline-offset:3px}
 </style>
+<style>
+#shop{width:min(440px,calc(100vw - 32px));background:#1d3b35;border:8px solid #7b4a22;border-radius:6px}
+#shop h2{font-family:Chilanka,'Anek Malayalam',cursive;font-weight:400;font-size:30px}
+#for{border:0;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px}#for legend{padding:0 0 4px;font-size:14px;color:var(--soft)}
+#for label{position:relative;cursor:pointer}#for input{position:absolute;opacity:0;inset:0;width:100%;min-height:0}#for span{display:block;min-height:44px;padding:9px 14px;border-radius:8px;background:#10241f}
+#for :checked+span{background:var(--sun);color:var(--ink);font-weight:600}#for :focus-visible+span{outline:3px solid #fff;outline-offset:2px}
+#items button{display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:center;text-align:left;background:none;border-top:1px dashed #f3f7e650;border-radius:0;padding:8px 4px;margin:0}
+#items button:hover{background:#10241f}#items svg{width:52px;height:46px;grid-row:span 2}
+#items b{font:400 20px/1.2 Chilanka,'Anek Malayalam',cursive}#items i{font-style:normal;font-size:14px;color:var(--soft);grid-column:2}#items strong{font-size:20px;color:var(--sun);grid-row:1/3;grid-column:3}
+#shop .small{margin-top:6px;color:var(--soft)}
+#bill{font-size:18px;color:var(--lime)}
+</style>
+<style>
+#looks{width:min(480px,calc(100vw - 32px))}#styles h3{font-size:16px;margin:12px 0 6px;color:var(--sun)}#styles div{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+#styles button{margin:0;padding:4px 0 0;background:#3f8f8a;overflow:hidden;line-height:0}#styles button:hover{background:#5fb3a3}#styles button[aria-pressed=true]{background:var(--sun)}#styles svg{width:100%;height:78px}
+#nolook{position:sticky;bottom:-20px}
+</style>
+<dialog id="looks" aria-labelledby="lh"><h2 id="lh">Who are you today?</h2><div id="styles"></div><button class="quiet" id="nolook">Close</button></dialog>
+<dialog id="shop" aria-labelledby="sh">
+  <h2 id="sh">What will you have?</h2>
+  <div id="step1"><fieldset id="for"></fieldset><div id="items"></div><p class="small" id="deal"></p></div>
+  <div id="step2"><p id="bill"></p><button class="go" id="payit">Pay</button></div>
+  <button class="quiet" id="sx">Close</button>
+</dialog>
 <dialog id="menu" aria-labelledby="who">
   <h2 id="who"></h2>
   <div id="pick"></div>
   <div id="acts">
     <p id="about">Block: you stop hearing each other, and you won't be seated together if another table is free.</p>
+    <button class="go" id="treat">Treat them to something</button>
     <button class="quiet" id="block">Block</button>
     <button class="quiet" id="toReport">Report</button>
   </div>
@@ -167,10 +204,103 @@ const LOOKS = [
   { k: 'y', s: '#b57a50', c: '#e0563f', h: '#2a1712', l: '#4a3a33', b: '#4a3a33' },
   { k: 'w', s: '#8d5534', c: '#33307a', h: '#17100e', l: '#e36f8a', b: '#33307a' },
   { k: 'm', s: '#b0744b', c: '#6fae6a', h: '#241512', l: '#3f6f8f', b: '#234a63' },
-  { k: 'e', s: '#a4683f', c: '#f0d9a0', h: '#cfcac2', l: '#fbf7ea', b: '#a83a2a' }
+  { k: 'e', s: '#a4683f', c: '#f0d9a0', h: '#cfcac2', l: '#fbf7ea', b: '#a83a2a' },
+  // Gen Z, millennial and stylish guests: k 'x', drawn by modern(). hs hair, t top, c2 second colour, w trousers or skirt, sh shoes, f lashes, x extras
+  { k: 'x', s: '#a5683f', h: '#3b2016', hs: 'curls', t: 'tee', c: '#b79cf0', c2: '#ffd23f', w: 'baggy', l: '#5b86b8', sh: '#fff', x: 'phones' },
+  { k: 'x', f: 1, s: '#c98d60', h: '#2a1512', hs: 'space', t: 'stripe', c: '#fff6ec', c2: '#e8478b', w: 'skirt', l: '#e8478b', sh: '#fff', x: 'hoops choker' },
+  { k: 'x', s: '#8a5233', h: '#17100e', hs: 'curtain', t: 'hoodie', c: '#3fae7a', c2: '#d9f7e6', w: 'cargo', l: '#6b6a4a', sh: '#f4f1e2', x: 'chain' },
+  { k: 'x', f: 1, s: '#b57a50', h: '#18a3a8', hs: 'wavy', t: 'varsity', c: '#2b3a8c', c2: '#ffffff', w: 'baggy', l: '#22262f', sh: '#ff6f59', x: 'stud' },
+  { k: 'x', s: '#7a472c', h: '#17100e', hs: 'beanie', hat: '#ff8a1f', t: 'flannel', c: '#c23b2e', c2: '#2b1409', w: 'baggy', l: '#3a3f4a', sh: '#fff', x: '' },
+  { k: 'x', f: 1, s: '#c08558', h: '#f2b8c6', hs: 'hijab', t: 'denim', c: '#5b86b8', c2: '#fff6ec', w: 'long', l: '#8a5a7a', sh: '#fff', x: '' },
+  { k: 'x', s: '#b0744b', h: '#241512', hs: 'bun', t: 'flannel', c: '#2d6a6a', c2: '#e8dcc0', w: 'slim', l: '#2f4a6b', sh: '#7b4a22', x: 'beard specs' },
+  { k: 'x', f: 1, s: '#a96d47', h: '#2a1512', hs: 'bob', t: 'stripe', c: '#ffffff', c2: '#1f3d6b', w: 'slim', l: '#4f7299', sh: '#e8a317', x: 'specs lips' },
+  { k: 'x', s: '#8d5534', h: '#17100e', hs: 'fade', t: 'polo', c: '#22406e', c2: '#ffffff', w: 'slim', l: '#c9b18a', sh: '#fff', x: 'beard' },
+  { k: 'x', f: 1, s: '#9a5f3c', h: '#1a1010', hs: 'pony', t: 'kurti', c: '#e8a317', c2: '#a83a2a', w: 'slim', l: '#3c5f8a', sh: '#7b4a22', x: 'jhumka bindi' },
+  { k: 'x', s: '#b57a50', h: '#2a1712', hs: 'cap', hat: '#1c6e5a', t: 'denim', c: '#6b93bf', c2: '#f4f1e2', w: 'slim', l: '#2b2b30', sh: '#fff', x: 'stubble' },
+  { k: 'x', s: '#a4683f', h: '#120c0b', hs: 'quiff', t: 'leather', c: '#1f1d22', c2: '#ffffff', w: 'slim', l: '#2b2b30', sh: '#120c0b', x: 'shades' },
+  { k: 'x', f: 1, s: '#c98d60', h: '#1a1010', hs: 'long', t: 'blazer', c: '#d02a3c', c2: '#1f1d22', w: 'slim', l: '#1f1d22', sh: '#d02a3c', x: 'shades hoops lips' },
+  { k: 'x', s: '#8f5838', h: '#17100e', hs: 'fade', t: 'blazer', c: '#e9dcc0', c2: '#2b4a43', w: 'slim', l: '#e0d0ae', sh: '#7b4a22', x: 'stubble' },
+  { k: 'x', f: 1, s: '#7a472c', h: '#f0e2c0', hs: 'pixie', t: 'turtle', c: '#1f1d22', c2: '#1f1d22', w: 'skirt', l: '#c9a227', sh: '#1f1d22', x: 'hoops lips' },
+  { k: 'x', f: 1, s: '#b0744b', h: '#5a2a18', hs: 'wavy', t: 'dress', c: '#0f7a58', c2: '#c9a227', w: 'long', l: '#0f7a58', sh: '#c9a227', x: 'hoops lips chain' }
 ];
+const STYLES = [['Gen Z', [10, 11, 12, 13, 14, 15]], ['Millennial', [16, 17, 18, 19, 20]], ['Stylish', [21, 22, 23, 24, 25]], ['Nadan', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]];
+
+/* Hair: [behind the shoulders, over the face, back of the head] */
+const SLICK = 'M-19 -86C-23 -117 23 -117 19 -86Q15 -102 0 -104Q-15 -102 -19 -86Z', NAPE = 'M-19 -86C-22 -114 22 -114 19 -86Q18 -70 9 -66H-9Q-18 -70 -19 -86Z';
+const P = (d, c, o) => `<path d="${d}" fill="${c}"${o ? ` opacity="${o}"` : ''}/>`, O = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const shine = d => `<path d="${d}" stroke="#fff" stroke-opacity=".28" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+const HAIR = {
+  curls: h => { const top = [[-19, -92], [-20, -104], [-12, -114], [0, -118], [12, -114], [20, -104], [19, -92], [-7, -105], [7, -105]].map(([x, y]) => O(x, y, 8.5, h)).join(''); return ['', top, P(NAPE, h) + top + O(-10, -90, 10, h) + O(10, -90, 10, h) + O(0, -78, 9, h)] },
+  space: h => { const b = O(-15, -113, 9, h) + O(15, -113, 9, h) + O(-15, -113, 3.5, '#e8478b') + O(15, -113, 3.5, '#e8478b'); return ['', b + P(SLICK, h) + P('M-19 -88Q-22 -70 -17 -66L-15 -88ZM19 -88Q22 -70 17 -66L15 -88Z', h), P(NAPE, h) + b + '<path d="M0 -106V-68" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/>'] },
+  curtain: h => ['', P('M0 -111Q-23 -116 -22 -82Q-17 -84 -15 -92Q-5 -97 0 -106Q5 -97 15 -92Q17 -84 22 -82Q23 -116 0 -111Z', h) + shine('M-14 -103Q-9 -108 -4 -108'), P('M-21 -84C-24 -117 24 -117 21 -84Q20 -68 10 -64H-10Q-20 -68 -21 -84Z', h)],
+  wavy: h => { const b = P('M-21 -94C-26 -120 26 -120 21 -94Q30 -82 24 -70Q32 -58 25 -46Q28 -36 20 -32H-20Q-28 -36 -25 -46Q-32 -58 -24 -70Q-30 -82 -21 -94Z', h); return [b, P('M-10 -110Q-26 -106 -22 -78Q-18 -92 -6 -103Q8 -92 22 -78Q26 -120 -10 -110Z', h) + shine('M4 -108Q15 -106 17 -95'), b + shine('M-12 -92Q-18 -72 -12 -48M8 -96Q14 -72 9 -46')] },
+  beanie: (h, L) => { const hat = P('M-20 -94C-21 -124 21 -124 20 -94Z', L.hat) + `<rect x="-22" y="-101" width="44" height="10" rx="5" fill="${L.hat}"/><rect x="-22" y="-101" width="44" height="10" rx="5" fill="#1a0a10" opacity=".18"/>`; return ['', P('M-19 -82Q-21 -96 -18 -96H18Q21 -96 19 -82L16 -92H-16Z', h) + hat, P(NAPE, h) + hat] },
+  cap: (h, L) => { const dome = P('M-20 -95C-21 -122 21 -122 20 -95Z', L.hat); return ['', P('M-19 -82Q-21 -96 -18 -96H18Q21 -96 19 -82L16 -92H-16Z', h) + dome + P('M-21 -96Q0 -104 21 -96Q24 -90 18 -90Q0 -97 -18 -90Q-24 -90 -21 -96Z', L.hat) + P('M-21 -96Q0 -104 21 -96Q24 -90 18 -90Q0 -97 -18 -90Q-24 -90 -21 -96Z', '#1a0a10', .3) + O(0, -107, 4, '#fff'), P(NAPE, h) + dome + '<path d="M-7 -95Q0 -103 7 -95Z" fill="' + h + '"/>'] },
+  hijab: h => { const drape = P('M-22 -84C-26 -118 26 -118 22 -84C22 -68 18 -58 24 -46Q0 -34 -24 -46C-18 -58 -22 -68 -22 -84Z', h); return ['', `<path fill-rule="evenodd" fill="${h}" d="M-22 -84C-26 -118 26 -118 22 -84C22 -68 18 -58 24 -46Q0 -34 -24 -46C-18 -58 -22 -68 -22 -84ZM-15 -88C-15 -73 -8 -66 0 -66S15 -73 15 -88C15 -104 -15 -104 -15 -88Z"/>` + '<path d="M-14 -72Q2 -56 20 -58M-18 -50Q0 -46 14 -58" stroke="#1a0a10" stroke-opacity=".18" stroke-width="2" fill="none"/>', drape + '<path d="M-14 -96Q0 -70 -4 -42M12 -98Q14 -70 10 -44" stroke="#1a0a10" stroke-opacity=".16" stroke-width="2" fill="none"/>'] },
+  bun: h => { const b = O(0, -116, 9, h); return ['', b + P(SLICK, h), P(NAPE, h) + O(0, -104, 10, h) + '<path d="M-6 -98Q0 -94 6 -98" stroke="#fff" stroke-opacity=".3" stroke-width="2" fill="none"/>'] },
+  bob: h => { const b = P('M-22 -90C-26 -120 26 -120 22 -90L25 -66Q16 -61 11 -68H-11Q-16 -61 -25 -66Z', h); return [b, P('M-21 -84C-24 -117 24 -117 21 -84Q19 -94 15 -95H-15Q-19 -94 -21 -84Z', h) + shine('M-10 -106Q0 -110 10 -106'), b + shine('M-12 -104Q0 -109 12 -104')] },
+  fade: h => { const t = P('M-16 -98Q-21 -116 -4 -117Q12 -122 18 -108Q19 -101 16 -98Q8 -103 -2 -101Q-10 -99 -16 -98Z', h); return ['', P('M-18 -86Q-21 -106 -12 -108H12Q21 -106 18 -86L15 -99H-15Z', h, .55) + t, P(NAPE, h, .6) + P('M-18 -92C-20 -118 20 -118 18 -92Q0 -86 -18 -92Z', h)] },
+  pony: h => [P('M8 -110Q42 -112 34 -78Q32 -58 25 -48Q26 -78 6 -98Z', h), P(SLICK, h) + shine('M-10 -105Q0 -109 9 -105'), P(NAPE, h) + P('M-8 -104Q0 -110 8 -104Q14 -70 4 -40Q0 -34 -4 -40Q-14 -70 -8 -104Z', h) + '<path d="M-7 -100H7" stroke="#a83a2a" stroke-width="4" stroke-linecap="round"/>' + shine('M2 -92Q6 -70 1 -50')],
+  quiff: h => ['', P('M-18 -84Q-22 -104 -17 -107Q-16 -125 6 -123Q23 -122 20 -104Q21 -94 18 -84Q17 -97 12 -101Q-2 -97 -12 -102Q-17 -97 -18 -84Z', h) + shine('M-9 -113Q2 -119 12 -113'), P(NAPE, h) + P('M-18 -98C-20 -122 20 -124 18 -98Z', h)],
+  long: h => { const b = P('M-22 -92C-26 -118 26 -118 22 -92Q27 -60 24 -32H-24Q-27 -60 -22 -92Z', h); return [b, P('M0 -110Q-23 -116 -22 -80Q-17 -94 0 -106Q17 -94 22 -80Q23 -116 0 -110Z', h) + shine('M8 -106Q16 -102 18 -92'), b + shine('M-12 -98Q-15 -70 -12 -44M4 -102V-42')] },
+  pixie: h => ['', P('M-19 -80C-25 -118 24 -121 20 -88Q17 -98 9 -99Q-1 -88 -15 -91Q-18 -88 -19 -80Z', h) + shine('M-8 -108Q3 -113 12 -106'), P(NAPE, h) + P('M-20 -92C-23 -118 23 -118 20 -92Z', h)]
+};
+function sleeve(L) { return /hoodie|varsity|flannel|denim|leather|blazer|turtle/.test(L.t) ? 'long' : 'short' }
+function arms(L, pose) {
+  const long = sleeve(L) === 'long', c = L.t === 'varsity' ? L.c2 : L.c, st = `fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  const [full, hands, half] = pose === 'stand' ? ['M-22 -50Q-34 -28 -30 -8M22 -50Q34 -28 30 -8', [[-29, -3], [29, -3]], 'M-22 -50Q-31 -40 -32 -27M22 -50Q31 -40 32 -27']
+    : ['M-24 -47Q-37 -22 -31 -7L-18 4M24 -47Q37 -20 29 -3L12 5', [[-13, 6], [7, 7]], 'M-23 -47Q-33 -32 -33 -19M23 -47Q33 -32 33 -18'];
+  return `<path d="${full}" stroke="${L.s}" stroke-width="10" ${st}/>` + (long ? `<path d="${full}" stroke="${c}" stroke-width="13" ${st}/>` + (L.t === 'flannel' ? `<path d="${full}" stroke="${L.c2}" stroke-opacity=".5" stroke-width="13" stroke-dasharray="3 9" fill="none"/>` : '') : `<path d="${half}" stroke="${c}" stroke-width="14" ${st}/>`) + hands.map(([x, y]) => O(x, y, 5.6, L.s)).join('');
+}
+function top(L, back) {
+  const { t, c, c2 } = L, wide = /tee|hoodie|varsity|flannel|denim/.test(t), body = wide ? 'M-29 4C-32 -26 -33 -50 -20 -58Q0 -67 20 -58C33 -50 32 -26 29 4Z' : 'M-25 3C-28 -26 -30 -50 -19 -58Q0 -67 19 -58C30 -50 28 -26 25 3Z';
+  const seam = '<path d="M-26 -34Q0 -30 26 -34" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" fill="none"/>', inner = d => back ? '' : P(d, c2);
+  let o = P(body, c);
+  if (t === 'stripe') o += [-46, -35, -24, -13, -2].map(y => `<path d="M-27 ${y}Q0 ${y + 4} 27 ${y}" stroke="${c2}" stroke-width="4" fill="none"/>`).join('');
+  if (t === 'flannel') o += `<g stroke="${c2}" stroke-opacity=".45" stroke-width="4" fill="none"><path d="M-29 -42H29M-31 -24H31M-30 -6H30"/><path d="M-17 -56V3M17 -56V3M-1 -60V3"/></g>`;
+  o += P(wide ? 'M8 4C15 -20 15 -46 9 -62L20 -58C33 -50 32 -26 29 4Z' : 'M7 3C14 -20 14 -46 9 -62L19 -58C30 -50 28 -26 25 3Z', '#1a0a10', .15);
+  if (t === 'tee') o += back ? `<circle cy="-32" r="11" fill="${c2}"/>` + P('M-6 -28L0 -40L6 -28Z', c) : `<rect x="-13" y="-40" width="26" height="17" rx="3" fill="${c2}"/>` + P('M-9 -27L-3 -36L1 -30L4 -33L9 -27Z', c) + `<path d="M-9 -61Q0 -53 9 -61" stroke="#1a0a10" stroke-opacity=".25" stroke-width="2.5" fill="none"/>`;
+  if (t === 'hoodie') o += back ? P('M-17 -62Q0 -66 17 -62Q16 -40 0 -36Q-16 -40 -17 -62Z', '#1a0a10', .2) : `<path d="M-15 -63Q0 -48 15 -63" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M-15 -60Q0 -44 15 -60" stroke="#1a0a10" stroke-opacity=".25" stroke-width="2" fill="none"/><path d="M-5 -51V-36M5 -51V-39" stroke="${c2}" stroke-width="2.4" stroke-linecap="round"/>` + P('M-15 -20H15L19 -4H-19Z', '#1a0a10', .14);
+  if (t === 'varsity') o += (back ? `<text y="-24" text-anchor="middle" font-family="'Anek Malayalam',sans-serif" font-weight="800" font-size="20" fill="${c2}">4</text>` : `<path d="M0 -58V4" stroke="${c2}" stroke-width="2"/><g fill="${c2}"><circle cx="4" cy="-44" r="1.6"/><circle cx="4" cy="-32" r="1.6"/><circle cx="4" cy="-20" r="1.6"/></g><text x="-14" y="-32" text-anchor="middle" font-family="'Anek Malayalam',sans-serif" font-weight="800" font-size="14" fill="${c2}">K</text><path d="M-12 -61Q0 -50 12 -61" stroke="${c2}" stroke-width="4" fill="none"/>`) + `<path d="M-29 1H29" stroke="${c2}" stroke-width="4"/>`;
+  if (t === 'denim') o += inner('M-10 -61L-7 4H7L10 -61Q0 -54 -10 -61Z') + seam + (back ? '<path d="M-14 -34V3M14 -34V3" stroke="#fff" stroke-opacity=".3" stroke-width="1.4"/>' : `<path d="M-12 -62L-15 -48L-7 -44M12 -62L15 -48L7 -44" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/><g fill="#1a0a10" opacity=".2"><rect x="-24" y="-34" width="12" height="11" rx="1.5"/><rect x="12" y="-34" width="12" height="11" rx="1.5"/></g>`);
+  if (t === 'leather') o += inner('M-9 -61L-5 3H8L11 -61Q0 -54 -9 -61Z') + (back ? '<path d="M-24 -40Q0 -34 24 -40" stroke="#fff" stroke-opacity=".2" stroke-width="2" fill="none"/>' : `<path d="M-10 -63L-20 -46L-6 -34ZM11 -63L21 -46L8 -34Z" fill="#35323b"/><path d="M-5 3L-7 -34M8 3L8 -34" stroke="#c9ccd1" stroke-width="1.8"/><path d="M-20 -16L-12 -20" stroke="#c9ccd1" stroke-width="2"/>`);
+  if (t === 'blazer') o += back ? '<path d="M0 -20V3" stroke="#1a0a10" stroke-opacity=".3" stroke-width="2"/>' : inner('M-10 -62L0 -22L10 -62Q0 -55 -10 -62Z') + `<path d="M-10 -63L-19 -47L-12 -44L0 -20L-3 -30ZM10 -63L19 -47L12 -44L0 -20L3 -30Z" fill="${c}"/><path d="M-10 -63L-19 -47L-12 -44L0 -20L12 -44L19 -47L10 -63M0 -20V3" stroke="#1a0a10" stroke-opacity=".35" stroke-width="1.8" fill="none"/>` + O(3, -12, 1.8, '#1a0a10');
+  if (t === 'polo') o += back ? '' : `<path d="M-10 -63L-2 -50L0 -56L2 -50L10 -63" fill="${c}" stroke="${c2}" stroke-width="2"/><path d="M0 -54V-40" stroke="${c2}" stroke-width="1.6"/>` + O(13, -42, 2.4, c2);
+  if (t === 'kurti') o += back ? `<path d="M-14 -60Q0 -44 14 -60" stroke="${c2}" stroke-width="3" fill="none"/>` : P('M-9 -61L0 -40L9 -61Q0 -54 -9 -61Z', L.s) + `<path d="M-10 -62L0 -39L10 -62" stroke="${c2}" stroke-width="4" fill="none"/><path d="M0 -39V3" stroke="${c2}" stroke-width="4" stroke-dasharray="3 4"/><path d="M-26 -8Q0 -3 26 -8" stroke="${c2}" stroke-width="3" fill="none"/>`;
+  if (t === 'dress') o += back ? P('M-8 -62Q0 -36 8 -62Q0 -58 -8 -62Z', L.s) : P('M-11 -62Q0 -34 11 -62Q0 -54 -11 -62Z', L.s) + `<path d="M-25 -9Q0 -4 25 -9" stroke="${c2}" stroke-width="4" fill="none"/>` + shine('M-14 -44Q-17 -28 -13 -14');
+  return o;
+}
+function modern(L, pose) {
+  const back = pose === 'back', has = w => L.x.includes(w), [behind, front, rear] = HAIR[L.hs](L.h, L);
+  let o = back ? '' : behind;
+  if (pose === 'stand') o += arms(L, pose);
+  o += P('M-7 -72H7V-60Q0 -53 -7 -60Z', L.s) + top(L, back);
+  if (!back) o += P('M-7 -72H7V-61Q0 -55 -7 -61Z', L.t === 'turtle' ? L.c : L.s) + (L.t === 'turtle' ? P('M-10 -68H10L12 -57Q0 -52 -12 -57Z', L.c) + '<path d="M-10 -62Q0 -58 10 -62" stroke="#fff" stroke-opacity=".25" stroke-width="1.5" fill="none"/>' : '');
+  if (!back && has('chain')) o += '<path d="M-9 -59Q0 -40 9 -59" stroke="#ffd23f" stroke-width="2" fill="none"/>' + O(0, -49, 2.4, '#ffd23f');
+  if (!back && has('choker')) o += '<path d="M-7 -65Q0 -61 7 -65" stroke="#1f1d22" stroke-width="3" fill="none"/>';
+  if (pose === 'table') o += arms(L, pose);
+  const phones = has('phones') ? '<path d="M-21 -86C-24 -128 24 -128 21 -86" stroke="#fffdf2" stroke-width="4.5" fill="none"/><rect x="-27" y="-95" width="10" height="18" rx="5" fill="#fffdf2"/><rect x="17" y="-95" width="10" height="18" rx="5" fill="#fffdf2"/>' : '';
+  o += `<ellipse cx="-18" cy="-85" rx="4" ry="6" fill="${L.s}"/><ellipse cx="18" cy="-85" rx="4" ry="6" fill="${L.s}"/>`;
+  if (back) return o + P(NAPE, L.s) + rear + phones;
+  o += P('M-18 -92C-18 -113 18 -113 18 -92C18 -74 9 -64 0 -64S-18 -74 -18 -92Z', L.s) + P('M6 -108C20 -104 20 -72 3 -64C10 -76 12 -94 6 -108Z', '#1a0a10', .12);
+  if (has('beard')) o += P('M-18 -86Q-18 -62 0 -60Q18 -62 18 -86Q13 -79 7 -80Q0 -82 -7 -80Q-13 -79 -18 -86Z', L.h);
+  if (has('stubble')) o += P('M-17 -84Q-16 -64 0 -63Q16 -64 17 -84Q12 -78 6 -79Q0 -81 -6 -79Q-12 -78 -17 -84Z', L.h, .28);
+  o += '<g fill="#1b0f0c"><circle cx="-7" cy="-87" r="2.3"/><circle cx="7" cy="-87" r="2.3"/></g>';
+  if (L.f) o += '<path d="M-11 -88L-9 -90.5M11 -88L9 -90.5" stroke="#1b0f0c" stroke-width="1.6" stroke-linecap="round"/>' + O(-11, -79, 3, '#e8475b" opacity=".25') + O(11, -79, 3, '#e8475b" opacity=".25');
+  o += `<path d="M-11 -93.5Q-7 -96 -3.5 -94M3.5 -94Q7 -96 11 -93.5" stroke="${/pixie|hijab|wavy/.test(L.hs) ? '#3b2016' : L.h}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  o += has('lips') ? P('M-6 -75Q-2 -78 0 -76Q2 -78 6 -75Q0 -68 -6 -75Z', '#c21f3a') : `<path d="M-6 -75Q0 -69 6 -75" stroke="${has('beard') ? '#f0c9b0' : '#5b1f1a'}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  o += front;
+  if (has('specs')) o += '<g fill="#fff" fill-opacity=".18" stroke="#2b2320" stroke-width="1.8"><circle cx="-7.5" cy="-87" r="6.2"/><circle cx="7.5" cy="-87" r="6.2"/><path d="M-1.3 -87.5H1.3" fill="none"/></g>';
+  if (has('shades')) o += '<path d="M-15.5 -92H-1.5Q0 -90 1.5 -92H15.5Q16 -81 8.5 -81Q2.5 -81 1.5 -88H-1.5Q-2.5 -81 -8.5 -81Q-16 -81 -15.5 -92Z" fill="#141216"/><path d="M-12 -89L-9 -84M5 -89L8 -84" stroke="#fff" stroke-opacity=".5" stroke-width="1.6"/>';
+  if (has('hoops')) o += '<g fill="none" stroke="#ffd23f" stroke-width="1.8"><circle cx="-19" cy="-75" r="4.4"/><circle cx="19" cy="-75" r="4.4"/></g>';
+  if (has('jhumka')) o += P('M-23 -73Q-19 -80 -15 -73ZM15 -73Q19 -80 23 -73Z', '#ffd23f') + O(-19, -71, 1.5, '#c21f3a') + O(19, -71, 1.5, '#c21f3a');
+  if (has('bindi')) o += O(0, -95, 1.8, '#c21f3a');
+  if (has('stud')) o += O(3.4, -80, 1.2, '#fff');
+  return o + phones;
+}
 // Upper body, hip at 0,0. pose: 'table' | 'back' | 'stand'
 function upper(L, pose) {
+  if (L.k === 'x') return modern(L, pose);
   const back = pose === 'back', w = L.k === 'w', e = L.k === 'e', y = L.k === 'y';
   let o = '';
   if (w && !back) o += `<path d="M-19 -92Q-24 -52 -17 -48H17Q24 -52 19 -92Z" fill="${L.h}"/>`;
@@ -200,14 +330,18 @@ function upper(L, pose) {
   if (e) o += `<g fill="none" stroke="#2b2320" stroke-width="1.6"><circle cx="-7" cy="-87" r="5.6"/><circle cx="7" cy="-87" r="5.6"/><path d="M-1.4 -87H1.4"/></g>`;
   return o;
 }
-function standing(i) { // feet at 0,0
-  const L = LOOKS[i], y = L.k === 'y';
+function standing(i, extra = '') { // feet at 0,0; i is a look number or a look
+  const L = LOOKS[i] || i, y = L.k === 'y';
+  if (L.k === 'x') {
+    const legs = { skirt: 'M-24 -82H24L33 -36Q0 -27 -33 -36Z', long: 'M-24 -82H24L31 -14Q0 -6 -31 -14Z', slim: 'M-24 -82H24L20 -9H5L0 -58L-5 -9H-20Z', baggy: 'M-26 -82H26L29 -7H4L0 -52L-4 -7H-29Z', cargo: 'M-26 -82H26L27 -8H4L0 -52L-4 -8H-27Z' }[L.w], foot = x => `<path d="M${x} -40V-5" stroke="${L.s}" stroke-width="8"/><path d="M${x - 9} -1Q${x - 9} -11 ${x} -11Q${x + 9} -10 ${x + 9} -1Z" fill="${L.sh}"/><path d="M${x - 9} -1.5H${x + 9}" stroke="#1a0a10" stroke-opacity=".35" stroke-width="2.5"/>`;
+    return `<ellipse rx="30" ry="6" fill="#1a0a10" opacity=".3"/><g class="f1">${foot(-12)}</g><g class="f2">${foot(12)}</g><g class="bob"><path d="${legs}" fill="${L.l}"/><path d="M8 -80Q15 -44 12 -14" stroke="#1a0a10" stroke-opacity=".18" stroke-width="3" fill="none"/>${L.w === 'cargo' ? '<path d="M-27 -48h10v14h-10zM17 -48h10v14h-10z" fill="#1a0a10" opacity=".22"/>' : ''}<g transform="translate(0 -78)">${upper(L, 'stand')}</g>${extra}</g>`;
+  }
   return `<ellipse rx="30" ry="6" fill="#1a0a10" opacity=".3"/><g class="f1"><path d="M-10 -22V-4" stroke="${L.s}" stroke-width="9"/><path d="M-18 -1Q-16 -9 -7 -8L-5 -1Z" fill="#3a2018"/></g><g class="f2"><path d="M10 -22V-4" stroke="${L.s}" stroke-width="9"/><path d="M5 -1Q7 -9 16 -8L18 -1Z" fill="#3a2018"/></g><g class="bob">` +
     (y ? `<path d="M-25 -82H25L22 -10H4L0 -56L-4 -10H-22Z" fill="${L.l}"/>` : `<path d="M-25 -82H25Q31 -40 27 -15H-27Q-31 -40 -25 -82Z" fill="${L.l}"/><path d="M-28 -20H28" stroke="${L.b}" stroke-width="5"/><path d="M6 -80Q12 -44 8 -17" stroke="#1a0a10" stroke-opacity=".2" stroke-width="3" fill="none"/>`) +
-    `<g transform="translate(0 -78)">${upper(L, 'stand')}</g></g>`;
+    `<g transform="translate(0 -78)">${upper(L, L.pose || 'stand')}</g>${extra}</g>`;
 }
 const seated = (i, back) => back
-  ? `<path d="M-22 0H22L18 46H-18Z" fill="${LOOKS[i].l}"/><path d="M-19 44H19" stroke="${LOOKS[i].b}" stroke-width="4"/>${upper(LOOKS[i], 'back')}`
+  ? `<path d="M-22 0H22L18 46H-18Z" fill="${LOOKS[i].l}"/>${LOOKS[i].b ? `<path d="M-19 44H19" stroke="${LOOKS[i].b}" stroke-width="4"/>` : ''}${upper(LOOKS[i], 'back')}`
   : upper(LOOKS[i], 'table');
 
 /* ---------- Shared scenery ---------- */
@@ -216,6 +350,15 @@ const palm = (x, y, h, c, d, lean = 30) => `<g transform="translate(${x} ${y})">
 const bananas = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -40V60" stroke="#5a7a2a" stroke-width="5"/>${rep(5, r => rep(5, i => `<path d="M${(i - 2) * 9} ${r * 15}q${(i - 2) * 5} 14 ${(i - 2) * 3} 20" stroke="${(i + r) % 2 ? '#ffd23f' : '#e8b01f'}" stroke-width="9" fill="none" stroke-linecap="round"/>`))}</g>`;
 const glass = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="1" rx="9" ry="3" fill="#1a0a10" opacity=".3"/><path d="M-8 -22H8L6 0H-6Z" fill="#b9682f"/><path d="M-8 -22H8L7.4 -16H-7.4Z" fill="#f3d6a8"/><path d="M-4 -18L-3 -3" stroke="#fff" stroke-width="2" opacity=".6"/></g>`;
 const rain = (w, h, id) => `<defs><pattern id="${id}" width="96" height="120" patternUnits="userSpaceOnUse"><path d="M20 0L14 30M70 50L64 84M44 80L39 104" stroke="#dff5f2" stroke-opacity=".4" stroke-width="1.6"/></pattern></defs><rect class="rain" x="-60" y="-130" width="${w + 200}" height="${h + 160}" fill="url(#${id})"/>`;
+
+const plate = '<ellipse cy="1" rx="17" ry="5" fill="#1a0a10" opacity=".25"/><ellipse rx="16" ry="5" fill="#c9d6d2"/><ellipse cy="-1" rx="12" ry="3.2" fill="#eef4f0"/>';
+const FOOD = { // drawn with the plate or glass standing on 0,0
+  chaya: () => glass(0, 0),
+  kattan: () => `<ellipse cy="1" rx="9" ry="3" fill="#1a0a10" opacity=".3"/><path d="M-8 -22H8L6 0H-6Z" fill="#dff2ea" opacity=".5"/><path d="M-7.6 -18H7.6L6 0H-6Z" fill="#7a2410"/><path d="M-7.6 -18H7.6L7.4 -15.5H-7.4Z" fill="#c2572a"/><path d="M-4 -18L-3 -3" stroke="#fff" stroke-width="2" opacity=".6"/>`,
+  pazhampori: () => plate + '<path d="M-14 -4Q-10 -14 4 -12Q10 -10 12 -5Q0 0 -14 -4Z" fill="#e8a12f"/><path d="M-10 -8Q-2 -19 10 -15Q14 -12 14 -8Q2 -5 -10 -8Z" fill="#f3b94a"/><path d="M-5 -9Q2 -14 9 -12" stroke="#c97a1c" stroke-width="1.6" fill="none"/>',
+  parippuvada: () => plate + '<ellipse cx="-6" cy="-5" rx="8.5" ry="4.5" fill="#8a4a1c"/><ellipse cx="7" cy="-5" rx="8.5" ry="4.5" fill="#9c5820"/><ellipse cy="-10" rx="9" ry="5" fill="#b8692a"/><g fill="#e0a552"><circle cx="-3" cy="-11" r="1.2"/><circle cx="3" cy="-9" r="1.2"/><circle cx="2" cy="-12" r="1"/><circle cx="-6" cy="-9" r="1"/></g>',
+  puttu: () => plate + '<path d="M-13 -4V-24H-1V-4Q-7 -1 -13 -4Z" fill="#fffaf0"/><path d="M-4 -24H-1V-4L-4 -3Z" fill="#d9cdb8"/><ellipse cx="-7" cy="-24" rx="6" ry="2.4" fill="#fff"/><path d="M-13 -14Q-7 -11 -1 -14" stroke="#d9cdb8" stroke-width="2" fill="none"/><path d="M1 -9H16Q15 -1 8.5 -1T1 -9Z" fill="#9fb0ab"/><ellipse cx="8.5" cy="-9" rx="7.5" ry="2.6" fill="#6b2f12"/><g fill="#a8642c"><circle cx="6" cy="-9.4" r="1.6"/><circle cx="10" cy="-8.8" r="1.6"/><circle cx="8.4" cy="-10.4" r="1.4"/></g>'
+};
 
 /* ---------- Outside ---------- */
 $('out').innerHTML = `
@@ -245,14 +388,15 @@ ${palm(70, 640, 440, '#1f7a4f', '#125240', 40)}${palm(925, 640, 480, '#1f7a4f', 
 const setHidden = (el, h) => h ? el.setAttribute('hidden', '') : el.removeAttribute('hidden');
 
 /* ---------- Inside ---------- */
-const T = [[330, 500], [800, 500], [1270, 500], [560, 800], [1040, 800]];
-const BX = [-127, -20, 87], FX = [-87, 20, 127];
+const { TABLES, START, tableOf } = Cafe, ROW1 = 5; // the first five tables stand by the wall
+const T = [[125, 500], [375, 500], [736, 500], [1097, 500], [1347, 500], [370, 800], [720, 800], [1100, 800]];
+const halfOf = t => TABLES[t] / 2 * 53.5 + 5; // half the table's width at the back edge
 // Seats alternate back and front bench, so the second guest sits facing the first.
-const seatAt = s => { const [x, y] = T[Math.floor(s / 6)], i = s % 6, front = i % 2 === 1, k = i >> 1; return { x: x + (front ? FX : BX)[k], y: y + (front ? 82 : -12), front, t: Math.floor(s / 6), tx: x, ty: y } };
-const table = ([x, y], t) => `<g transform="translate(${x} ${y})"><ellipse cy="86" rx="205" ry="54" fill="#3d0f10" opacity=".35"/><path d="M-170 -4h340v10h-340zM-160 6h9v30h-9zM151 6h9v30h-9z" fill="#4a2813"/>
-<path d="M-168 24h14v78h-14zM154 24h14v78h-14z" fill="#4a2813"/><path d="M-165 -16H165L186 28H-186Z" fill="#9a6232"/><path d="M-172 -2H172M-179 13H179" stroke="#7b4a22" stroke-width="2"/><path d="M-165 -16H165L167 -12H-167Z" fill="#c58a50"/><path d="M-186 28H186V39H-186Z" fill="#6b3a1c"/></g>
+const seatAt = s => { const t = tableOf(s), [x, y] = T[t], i = s - START[t], front = i % 2 === 1; return { x: x + ((i >> 1) - (TABLES[t] / 2 - 1) / 2) * 107 + (front ? 20 : -20), y: y + (front ? 82 : -12), front, t, tx: x, ty: y } };
+const table = ([x, y], t) => { const a = halfOf(t), b = a + 21; return `<g transform="translate(${x} ${y})"><ellipse cy="86" rx="${a + 36}" ry="54" fill="#3d0f10" opacity=".35"/><path d="M${-a - 5} -4h${2 * a + 10}v10h${-2 * a - 10}zM${5 - a} 6h9v30h-9zM${a - 14} 6h9v30h-9z" fill="#4a2813"/>
+<path d="M${-a - 3} 24h14v78h-14zM${a - 11} 24h14v78h-14z" fill="#4a2813"/><path d="M${-a} -16H${a}L${b} 28H${-b}Z" fill="#9a6232"/><path d="M${-a - 7} -2H${a + 7}M${-a - 14} 13H${a + 14}" stroke="#7b4a22" stroke-width="2"/><path d="M${-a} -16H${a}L${a + 2} -12H${-a - 2}Z" fill="#c58a50"/><path d="M${-b} 28H${b}V39H${-b}Z" fill="#6b3a1c"/></g>
 <g id="b${t}"></g><g id="g${t}"></g><g id="f${t}"></g>
-<g transform="translate(${x} ${y})"><path d="M-172 84H172V97H-172Z" fill="#7b4a22"/><path d="M-172 84H172V88H-172Z" fill="#b07a45"/><path d="M-160 97h11v36h-11zM149 97h11v36h-11z" fill="#4a2813"/></g><g id="s${t}"></g>`;
+<g transform="translate(${x} ${y})"><path d="M${-a - 7} 84H${a + 7}V97H${-a - 7}Z" fill="#7b4a22"/><path d="M${-a - 7} 84H${a + 7}V88H${-a - 7}Z" fill="#b07a45"/><path d="M${5 - a} 97h11v36h-11zM${a - 16} 97h11v36h-11z" fill="#4a2813"/></g><g id="s${t}"></g>` };
 const bulb = (x, y) => `<path d="M${x} -20V${y}" stroke="#2b1409" stroke-width="3"/><path d="M${x - 26} ${y + 12}Q${x} ${y - 16} ${x + 26} ${y + 12}Z" fill="#0d5c60"/><circle cx="${x}" cy="${y + 15}" r="10" fill="#fffbe0"/><path d="M${x - 24} ${y + 14}L${x - 150} 360H${x + 150}L${x + 24} ${y + 14}Z" fill="#ffe9a0" opacity=".13"/>`;
 const jar = (x, c) => `<rect x="${x}" y="152" width="36" height="46" rx="7" fill="#dff2ea" opacity=".45"/><rect x="${x + 3}" y="170" width="30" height="26" rx="5" fill="${c}"/><rect x="${x + 3}" y="144" width="30" height="10" rx="3" fill="#c23b2e"/>`;
 $('in').innerHTML = `
@@ -269,8 +413,11 @@ $('in').innerHTML = `
 <!-- counter -->
 <rect x="70" y="198" width="330" height="9" fill="#5a3216"/>${[['#e8a317', 84], ['#7b4a22', 130], ['#2d7a4b', 176], ['#f3e3b0', 222]].map(([c, x]) => jar(x, c)).join('')}
 <g><rect x="282" y="146" width="84" height="52" rx="6" fill="#7b4a22"/><rect x="289" y="153" width="44" height="38" rx="3" fill="#e9c98c"/><path d="M293 160H329M293 167H329M293 174H329M293 181H329" stroke="#7b4a22" stroke-width="2"/><circle cx="349" cy="164" r="8" fill="#ffd23f"/><circle cx="349" cy="184" r="5" fill="#f3e3b0"/></g>
-<g transform="translate(196 330)">${upper({ k: 'm', s: '#8a5233', c: '#fbf7ea', h: '#1c1311' }, 'stand')}<path d="M-26 -50Q-46 -38 -44 -18" stroke="#8a5233" stroke-width="11" fill="none" stroke-linecap="round"/><g transform="translate(-46 -12)"><path d="M-10 -8H10L8 12H-8Z" fill="url(#br)"/></g></g>
-<g transform="translate(152 268)"><g class="pour"><rect x="-2.5" width="5" height="44" fill="#c47a3c"/></g><g class="pull"><path d="M-11 -14H11L8 6H-8Z" fill="url(#br)"/><path d="M8 -2Q22 6 26 22" stroke="#8a5233" stroke-width="10" fill="none" stroke-linecap="round"/></g></g>
+<g transform="translate(212 330)">${upper({ k: 'm', s: '#8a5233', c: '#fbf7ea', h: '#1c1311' }, 'bare')}<path d="M-20 -60Q-13 -64 -8 -62L-10 -14H-24Z" fill="#c23b2e"/><path d="M-23 -19H-10M-23 -24H-10" stroke="#fff" stroke-width="2"/>
+<path id="tea1" stroke="#c47a3c" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<g id="cup"><path d="M-10 -10H10L8 11H-8Z" fill="url(#br)"/><ellipse id="froth" cy="-10" rx="9" ry="3" fill="#f3d6a8"/></g>
+<g id="mug"><path d="M-11 -13H11L8 9H-8Z" fill="url(#br)"/><ellipse cy="-13" rx="11" ry="3" fill="#8a5a14"/></g>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path id="la" stroke="#8a5233" stroke-width="10"/><path id="las" stroke="#ece6d2" stroke-width="13"/><path id="ua" stroke="#8a5233" stroke-width="10"/><path id="uas" stroke="#fbf7ea" stroke-width="13"/></g></g>
 <g transform="translate(92 352)"><path d="M-30 0H30L26 -12H-26Z" fill="#6b4410"/><path d="M-28 -12Q-42 -60 -22 -92H22Q42 -60 28 -12Z" fill="url(#br)"/><path d="M-22 -92Q0 -112 22 -92Z" fill="#f7d774"/><rect x="-7" y="-122" width="14" height="18" fill="#8a5a14"/><path d="M-32 -50H32" stroke="#8a5a14" stroke-width="4"/><path d="M26 -30h16v12" stroke="#8a5a14" stroke-width="7" fill="none"/>${rep(3, i => `<circle class="steam" style="animation-delay:${i}s" cx="${i * 6 - 6}" cy="-130" r="9" fill="#fff" opacity="0"/>`)}</g>
 <path d="M30 346H440V362H30Z" fill="#c58a50"/><path d="M40 362H430V424H40Z" fill="#7b4a22"/><path d="M40 362H430V372H40Z" fill="#4a2813"/>${rep(4, i => `<rect x="${54 + i * 94}" y="380" width="80" height="36" fill="#6b3a1c"/>`)}
 <g><rect x="262" y="272" width="162" height="76" fill="#eaf7ee" opacity=".3"/><path d="M262 310H424" stroke="#dff2ea" stroke-width="3"/>${rep(6, i => `<path d="M${270 + i * 25} 306q8 -18 20 -6q-4 8 -20 6z" fill="${i % 2 ? '#d98a24' : '#e8a12f'}"/>`)}${rep(6, i => `<ellipse cx="${280 + i * 25}" cy="340" rx="10" ry="7" fill="${i % 2 ? '#8a4a1c' : '#a65c22'}"/>`)}<path d="M262 272H424V348H262Z" fill="none" stroke="#5a3216" stroke-width="6"/></g>${bananas(456, 118, 1.25)}
@@ -282,8 +429,8 @@ $('in').innerHTML = `
 <g transform="translate(1300 352)"><path d="M-44 0H44L36 -14H-36Z" fill="#5a3216"/><path d="M-5 -14V-96H5V-14Z" fill="url(#br)"/><path d="M-26 -14Q0 -30 26 -14Z" fill="url(#br)"/><path d="M-30 -98Q0 -78 30 -98Q0 -106 -30 -98Z" fill="url(#br)"/><path d="M-26 -99q-6 -9 0 -19q6 10 0 19M26 -99q-6 -9 0 -19q6 10 0 19M0 -102q-6 -10 0 -21q6 11 0 21" fill="#ffd23f"/><circle cy="-108" r="44" fill="#ffe07a" opacity=".16"/></g>
 <g><rect x="1476" y="112" width="118" height="262" fill="#14464f"/><path d="M1476 300H1594V374H1476Z" fill="#6b2f22"/><g transform="translate(1480 112)"><svg width="110" height="190" viewBox="0 0 110 190">${palm(60, 190, 110, '#1f7a4f', '#125240', 10)}</svg></g><path d="M1476 374V112H1594V374" fill="none" stroke="#0d5c60" stroke-width="16"/><path d="M1476 112L1452 126V388L1476 374Z" fill="#12777a"/></g>
 ${bulb(480, 58)}${bulb(1000, 58)}${bulb(1390, 58)}
-${T.slice(0, 3).map(table).join('')}<g id="w0"></g>
-${T.slice(3).map((t, i) => table(t, i + 3)).join('')}<g id="w1"></g>
+${T.slice(0, ROW1).map(table).join('')}<g id="w0"></g>
+${T.slice(ROW1).map((t, i) => table(t, i + ROW1)).join('')}<g id="w1"></g>
 <g transform="translate(130 900)"><ellipse cy="60" rx="110" ry="20" fill="#3d0f10" opacity=".4"/><path d="M-78 56Q-92 -20 -50 -36H10Q46 -20 34 56Z" fill="#d9b67c"/><path d="M-54 -34Q-20 -52 12 -34L4 -22H-46Z" fill="#fffdf2"/><text x="-22" y="22" text-anchor="middle" font-family="'Anek Malayalam',sans-serif" font-weight="800" font-size="24" fill="#a83a2a">അരി</text><circle cx="66" cy="34" r="27" fill="#4d8a3a"/><circle cx="100" cy="42" r="21" fill="#6ba447"/></g>
 <g transform="translate(1440 930)"><ellipse cy="28" rx="90" ry="16" fill="#3d0f10" opacity=".4"/><path d="M-34 24L-42 -30H42L34 24Z" fill="#c9623c"/><g transform="translate(0 -30)">${[-160, -125, -95, -60, -25].map((a, i) => `<path transform="rotate(${a})" d="M0 0Q50 -34 128 0Q50 34 0 0Z" fill="${i % 2 ? '#3f8f3f' : '#2d7434'}"/>`).join('')}</g></g>`;
 { const d = new Date(); $('cd').textContent = d.getDate(); $('cm').textContent = d.toLocaleString('en', { month: 'short' });
@@ -291,8 +438,10 @@ ${T.slice(3).map((t, i) => table(t, i + 3)).join('')}<g id="w1"></g>
 
 /* ---------- State ---------- */
 let me = null, ends = 0, skew = 0, last = { people: [], cap: 30, waiting: 0 }, mode = 'door', entering = false, wide = false;
-let look = Math.min(LOOKS.length - 1, Math.max(0, parseInt(store.get('ck-look') ?? Math.floor(Math.random() * 10), 10) || 0));
+let look = Math.min(LOOKS.length - 1, Math.max(0, parseInt(store.get('ck-look') ?? Math.floor(Math.random() * LOOKS.length), 10) || 0));
 let waitMsg = null;
+let sitting = false, chooseBy = 0, stand = null, later = null;
+const inShop = () => mode === 'inside' || mode === 'choose';
 const guests = new Map(), blocked = new Set(), met = new Map(), walkers = new Set();
 const el = (tag, html, parent) => { const e = document.createElementNS(NS, tag); if (html) e.innerHTML = html; if (parent) parent.append(e); return e };
 const place = (e, x, y, s = 1) => e.setAttribute('transform', `translate(${x} ${y}) scale(${s} 1)`);
@@ -322,20 +471,36 @@ new ResizeObserver(() => aim(true)).observe($('scene'));
 /* ---------- Walking ---------- */
 const DOOR = [1535, 392], AISLE = 668;
 function route(seat) {
-  const s = seatAt(seat), p = [DOOR, [1535, AISLE]], side = s.tx + (s.x < s.tx ? -205 : 205);
-  if (s.t < 3 && s.front) p.push([s.x, AISLE], [s.x, s.y + 50]);
-  else if (s.t < 3) p.push([side, AISLE], [side, s.y + 40], [s.x, s.y + 30]);
+  const s = seatAt(seat), p = [DOOR, [1535, AISLE]], out = halfOf(s.t) + 42, side = s.tx + (s.x < s.tx ? -out : out);
+  if (s.t < ROW1 && s.front) p.push([s.x, AISLE], [s.x, s.y + 50]);
+  else if (s.t < ROW1) p.push([side, AISLE], [side, s.y + 40], [s.x, s.y + 30]);
   else if (!s.front) p.push([s.x, AISLE], [s.x, s.y - 10]);
   else p.push([side, AISLE], [side, s.y + 70], [s.x, s.y + 60]);
   return p;
 }
 function walk(lookId, path, top, done) {
   if (calm) return done();
-  const g = el('g', standing(lookId), $(top ? 'w1' : 'w0')); g.classList.add('walk');
+  const g = el('g', typeof lookId === 'string' ? lookId : standing(lookId), $(top ? 'w1' : 'w0')); g.classList.add('walk');
   const w = { g, path, i: 0, x: path[0][0], y: path[0][1], done, dir: 1 }; place(g, w.x, w.y); walkers.add(w); return w;
 }
 const stopWalk = w => { if (w) { walkers.delete(w); w.g.remove() } };
 let prev = performance.now();
+/* The tea master pulls the chaya: one hand lifts the mug, the tea falls into the other. */
+const tm = { s: '#8a5233', c: '#fbf7ea' };
+function limb(id, x, y, hx, hy, bend, a = 37) { // shoulder to hand with an elbow
+  const dx = hx - x, dy = hy - y, d = Math.min(a * 2 - .5, Math.hypot(dx, dy)), h = Math.sqrt(a * a - d * d / 4) * bend, ex = x + dx / 2 - dy / d * h, ey = y + dy / 2 + dx / d * h;
+  $(id).setAttribute('d', `M${x} ${y}L${ex} ${ey}L${hx} ${hy}`); $(id + 's').setAttribute('d', `M${x} ${y}L${x + (ex - x) * .72} ${y + (ey - y) * .72}`);
+}
+const ease = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
+function brew(t) {
+  const c = t % 3400 / 3400, up = ease((c - .06) / .34) * (1 - ease((c - .66) / .26)), x = -62 + 16 * up, y = -43 - 67 * up, tip = 62 * ease(c / .1) * (1 - ease((c - .6) / .08)), cx = -42 + 13 * up, cy = -3 + 2 * up;
+  limb('ua', -22, -48, x + 10, y + 3, -1); limb('la', 21, -46, cx + 9, cy, 1, 37);
+  $('mug').setAttribute('transform', `translate(${x} ${y}) rotate(${tip})`); $('cup').setAttribute('transform', `translate(${cx} ${cy}) rotate(${-10 * up})`);
+  // the stream leaves the lip of the mug; its top falls away once he stops pouring
+  const r = tip * Math.PI / 180, lx = x + 10 * Math.cos(r) + 12 * Math.sin(r), ly = y + 10 * Math.sin(r) - 12 * Math.cos(r), end = cy - 9, from = ly + (end - ly) * ease((c - .58) / .1), on = c > .08 && c < .68, to = ly + (end - ly) * Math.min(1, (c - .08) / .06);
+  $('tea1').setAttribute('d', on ? `M${lx + (cx - lx) * (from - ly) / Math.max(1, end - ly)} ${from}Q${cx + 1} ${from + (to - from) * .3} ${cx} ${to}` : 'M0 0');
+  $('froth').setAttribute('opacity', on ? .9 : 0);
+}
 function loop(t) {
   const dt = Math.min(.05, (t - prev) / 1000); prev = t;
   for (const w of [...walkers]) {
@@ -348,6 +513,7 @@ function loop(t) {
     place(w.g, w.x, w.y, w.dir);
     if (w.i >= w.path.length - 1) { stopWalk(w); w.done() }
   }
+  if (inShop() && !calm) brew(t);
   if (goal) {
     const k = 1 - Math.pow(.02, dt); for (const q of ['x', 'y', 'w']) cam[q] += (goal[q] - cam[q]) * k;
     if (Math.abs(goal.w - cam.w) < .6 && Math.abs(goal.x - cam.x) < .6 && Math.abs(goal.y - cam.y) < .6) { cam = goal; goal = null }
@@ -355,19 +521,37 @@ function loop(t) {
   }
   requestAnimationFrame(loop);
 }
-requestAnimationFrame(loop);
+brew(1300); requestAnimationFrame(loop);
 
 /* ---------- Guests ---------- */
 function sit(g) {
   const s = seatAt(g.seat); g.w = null; g.down = true;
   g.el = el('g', `<g class="body">${seated(g.look, s.front)}</g>`, $((s.front ? 'f' : 'b') + s.t)); place(g.el, s.x, s.y);
-  g.cup = el('g', glass(s.x + (s.front ? 26 : -16), s.ty + (s.front ? 22 : 6), .95), $('g' + s.t));
+  g.cup = el('g', '', $('g' + s.t)); lay(g);
   tags();
 }
+function lay(g) { // what is on the table in front of them
+  const s = seatAt(g.seat), at = (f, dx, dy, k) => `<g transform="translate(${s.x + dx} ${s.ty + dy}) scale(${k})">${f()}</g>`, a = FOOD[g.ate] ? g.ate : 'chaya', drink = a === 'kattan' ? a : 'chaya';
+  g.cup.innerHTML = at(FOOD[drink], s.front ? 26 : -16, s.front ? 22 : 6, .95) + (a === drink ? '' : at(FOOD[a], s.front ? 48 : 12, s.front ? 20 : 8, .85));
+}
 function unsit(g) { stopWalk(g.w); g.w = null; g.down = false; g.el?.remove(); g.cup?.remove(); g.tag?.remove(); g.say?.remove(); g.el = g.cup = g.tag = g.say = null }
-const topLayer = seat => { const s = seatAt(seat); return s.t > 2 && s.front };
+const topLayer = seat => { const s = seatAt(seat); return s.t >= ROW1 && s.front };
+/* The waiter brings orders from the counter to the table */
+const WAITER = { k: 'm', pose: 'bare', s: '#8a5233', c: '#2f9a94', h: '#1c1311', l: '#fbf7ea', b: '#a83a2a' };
+const tray = plates => `<path d="M-22 -128Q-35 -108 -29 -84" stroke="#8a5233" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M-22 -128Q-30 -118 -31 -104" stroke="#2f9a94" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M8 -139L15 -140L17 -96H7Z" fill="#fffdf2"/><path d="M7 -101H17M7 -106H16" stroke="#c23b2e" stroke-width="2"/><path d="M22 -128Q40 -118 45 -112" stroke="#8a5233" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M22 -128Q32 -124 36 -118" stroke="#2f9a94" stroke-width="13" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="-116" rx="31" ry="7" fill="#7f8f8b"/><ellipse cx="50" cy="-118" rx="31" ry="7" fill="#d7e2de"/><g class="load">${plates.map(([, a], i) => `<g transform="translate(${plates.length > 1 ? 36 + i * 27 : 50} -118) scale(.85)">${(FOOD[a] || FOOD.chaya)()}</g>`).join('')}</g>`;
+function serve(t, plates) {
+  const put = () => { for (const [id, ate] of plates) { const g = guests.get(id); if (!g) continue; g.ate = ate; if (g.down) lay(g) } if (mates().some(g => plates.some(p => p[0] === g.id))) clink() };
+  if (calm) return put();
+  const g = guests.get(plates[0][0]), [tx, ty] = T[t], out = halfOf(t) + 42, x = tx + (seatAt(g.seat).x < tx && tx - out > 60 ? -out : out), high = t >= ROW1;
+  const path = [[462, 404], [529, 404], [529, AISLE], [x, AISLE], [x, ty + 44]], body = standing(WAITER, tray(plates));
+  walk(body, path, high, () => {
+    const e = el('g', body, $(high ? 'w1' : 'w0')); place(e, x, ty + 44, x < tx ? 1 : -1);
+    setTimeout(() => { e.querySelector('.load').remove(); put() }, 450);
+    setTimeout(() => { e.remove(); if (inShop()) walk(standing(WAITER, tray([])), [...path].reverse(), high, () => {}) }, 1100);
+  });
+}
 function sync() {
-  const live = mode === 'inside', now = new Map(last.people.map(p => [p.id, p]));
+  let moved = false; const trips = new Map(), live = inShop(), now = new Map(last.people.map(p => [p.id, p]));
   for (const [id, g] of guests) if (!now.has(id)) {
     const was = g.down; unsit(g); guests.delete(id);
     if (live && was) walk(g.look, route(g.seat).reverse(), topLayer(g.seat), () => {});
@@ -376,21 +560,27 @@ function sync() {
     if (p.id === me && entering) continue;
     const g = guests.get(p.id);
     if (!g) { const n = { ...p, look: LOOKS[p.look] ? p.look : 0 }; guests.set(p.id, n); if (live) n.w = walk(n.look, route(n.seat), topLayer(n.seat), () => sit(n)); else sit(n) }
-    else if (g.seat !== p.seat) {
-      const from = route(g.seat).slice(2).reverse(), to = route(p.seat).slice(2); unsit(g); g.seat = p.seat;
+    else if (g.plates !== p.plates) {
+      g.plates = p.plates;
+      if (live && g.down && g.seat === p.seat) { const t = tableOf(p.seat); trips.set(t, [...(trips.get(t) || []), [p.id, p.ate]]) } else { g.ate = p.ate; if (g.down) lay(g) }
+    }
+    if (g && g.seat !== p.seat) {
+      const from = route(g.seat).slice(2).reverse(), to = route(p.seat).slice(2); unsit(g); g.seat = p.seat; if (p.id === me) moved = true;
       g.w = live ? walk(g.look, [...from, ...to], true, () => sit(g)) : void sit(g);
     }
   }
-  seats(); tags(); head();
+  for (const [t, plates] of trips) serve(t, plates);
+  seats(); tags(); head(); if (mode === 'choose') tables();
+  if ((sitting || moved) && guests.has(me)) { sitting = false; aim() } // the camera follows you to a new table
 }
 function seats() { // empty seats you can tap to move to
   const taken = new Set(last.people.map(p => p.seat));
-  for (let t = 0; t < 5; t++) $('s' + t).replaceChildren();
-  if (!wide || mode !== 'inside') return;
+  for (let t = 0; t < TABLES.length; t++) $('s' + t).replaceChildren();
+  if (!wide || !inShop()) return;
   for (let s = 0; s < 30; s++) if (!taken.has(s)) {
     const q = seatAt(s), c = el('circle', '', $('s' + q.t));
     for (const [k, v] of Object.entries({ cx: q.x, cy: q.y - 34, r: 26, class: 'free', 'stroke-width': 4, tabindex: 0, role: 'button', 'aria-label': `Move to table ${q.t + 1}` })) c.setAttribute(k, v);
-    const go = () => { send({ t: 'move', seat: s }); setWide(false) };
+    const go = () => { if (mode === 'choose') return send({ t: 'sit', seat: s }); send({ t: 'move', seat: s }); setWide(false) };
     c.onclick = go; c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go() } };
   }
 }
@@ -410,8 +600,8 @@ function tags() {
   shoot();
 }
 function head() {
-  $('count').textContent = `${last.people.length} of ${last.cap} seats`;
-  const full = last.people.length >= last.cap; setHidden($('full'), !full);
+  const here = last.people.length + (last.choosing || 0); $('count').textContent = `${here} of ${last.cap} seats`;
+  const full = here >= last.cap; setHidden($('full'), !full);
   const m = guests.get(me);
   if (m) { const o = mates().filter(g => g.id !== me).map(g => g.name); $('table').textContent = `Table ${seatAt(m.seat).t + 1}` + (o.length ? ` with ${o.length > 2 ? o.slice(0, 2).join(', ') + ` and ${o.length - 2} more` : o.join(' and ')}` : ', just you for now') }
   // people waiting on the bench outside
@@ -439,14 +629,58 @@ function addLog(li) { const l = $('log'), end = l.scrollHeight - l.scrollTop - l
 function note(t) { const li = document.createElement('li'); li.className = 'note'; li.textContent = t; addLog(li) }
 
 /* ---------- Block and report ---------- */
+const MENU = Object.fromEntries(Cafe.MENU.map(m => [m.id, m])), mins = n => (n % 1 ? Math.floor(n) + '½' : n) + ' min';
+let mode$ = null, bill = null, offerNo = null, paying = false;
+const icon = id => `<svg viewBox="-24 -32 48 40" aria-hidden="true">${FOOD[id]()}</svg>`;
+$('items').innerHTML = Cafe.MENU.map(m => `<button data-i="${m.id}">${icon(m.id)}<b>${m.ml}</b><strong></strong><i></i></button>`).join('');
+const prices = () => { for (const b of $('items').children) { const m = MENU[b.dataset.i], free = mode$ === 'free'; b.querySelector('strong').textContent = free ? `+${mins(m.min)}` : `₹${m.price}`; b.querySelector('i').textContent = free ? m.name : `${m.name}, ${mins(m.min)} more` } };
+const forWho = () => $('for').querySelector(':checked')?.value || '';
+const dealText = () => { if (mode$ === 'free') { $('deal').textContent = (forWho() ? 'You both get the extra minutes, once they accept.' : 'Adds minutes to your glass.') + ` You can order ${Cafe.SHOP.freeOrders} times in a visit.`; return } const t = mode$ === 'live' ? '' : mode$ === 'test' ? ' Test mode: no real money is taken.' : ' Preview: no money is taken.'; $('deal').textContent = (forWho() ? 'You pay once and you both get the extra minutes. They have to accept first.' : 'Adds minutes to your glass.') + ' This is a virtual café: nothing is delivered to you.' + t };
+function openShop(who = '') {
+  $('for').replaceChildren(Object.assign(document.createElement('legend'), { textContent: 'Who is it for?' }), ...[['', 'Me'], ...mates().filter(g => g.id !== me && !blocked.has(g.id)).map(g => [g.id, `Treat ${g.name}`])].map(([v, t]) => {
+    const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span'); i.type = 'radio'; i.name = 'for'; i.value = v; i.checked = v === who; s.textContent = t; l.append(i, s); return l }));
+  if (!forWho()) $('for').querySelector('input').checked = true;
+  dealText(); shopStep('step1'); if (!$('shop').open) $('shop').showModal();
+}
+function shopStep(s, text) { $('step1').hidden = s !== 'step1'; $('step2').hidden = s !== 'step2'; $('sh').textContent = s === 'step1' ? 'What will you have?' : 'Your order'; $('sx').textContent = s === 'step1' ? 'Close' : 'Cancel order'; if (text) $('bill').textContent = text; $('payit').hidden = true }
+$('for').onchange = dealText;
+$('order').onclick = () => openShop();
+$('items').onclick = e => { const b = e.target.closest('button'); if (!b) return; shopStep('step2', 'One moment…'); send({ t: 'order', item: b.dataset.i, to: forWho() || null }) };
+const closeShop = () => { if ($('shop').open) $('shop').close() };
+$('sx').onclick = () => { if (!$('step2').hidden) send({ t: 'cancel' }); closeShop() };
+$('shop').oncancel = () => { if (!$('step2').hidden) send({ t: 'cancel' }) };
+const offerOver = () => { offerNo = null; $('offer').hidden = true };
+$('yes').onclick = () => { send({ t: 'answer', no: offerNo, yes: true }); offerOver() };
+$('nah').onclick = () => { send({ t: 'answer', no: offerNo, yes: false }); offerOver() };
+$('payit').onclick = () => { $('payit').hidden = true; send({ t: 'paid', demo: bill.no }) };
+const loadPay = () => window.Razorpay ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = no; document.head.append(s) });
+async function payNow(m) {
+  const it = MENU[m.item]; bill = m;
+  if (!LIVE) { shopStep('step2', `${it.name}, ₹${it.price}. In the real café your UPI or card payment opens here.`); $('payit').hidden = false; $('payit').textContent = `Pretend to pay ₹${it.price}`; return }
+  try {
+    await loadPay(); closeShop(); paying = true;
+    new Razorpay({
+      key: m.key, order_id: m.order, amount: m.amount, currency: 'INR', name: 'Naalu Minute Chayakkada', description: `${it.name} (virtual), ${mins(it.min)} more`, theme: { color: '#0d4a4d' },
+      handler: r => { paying = false; note('Payment received. Bringing it to the table.'); send({ t: 'paid', order: r.razorpay_order_id, payment: r.razorpay_payment_id, signature: r.razorpay_signature }) },
+      modal: { ondismiss: () => { paying = false; send({ t: 'cancel' }); note('Order cancelled. Nothing was charged.') } }
+    }).open();
+  } catch { paying = false; closeShop(); send({ t: 'cancel' }); note("The payment page couldn't open. Nothing was charged.") }
+}
+function served(m) {
+  const it = MENU[m.item]; if (!it) return; if (m.by === me) closeShop();
+  const you = m.by === me, more = `${mins(it.min)} more`;
+  note(m.to ? `${you ? 'You' : m.name} treated ${m.to === me ? 'you' : m.toName} to ${it.name}. ${you || m.to === me ? `${more} for both of you.` : ''}` : `${you ? `Your ${it.name} is on its way. ${more}.` : `${m.name} ordered ${it.name}.`}`);
+}
+
 let about = null;
 const step = n => { $('pick').hidden = n !== 'pick'; $('acts').hidden = n !== 'acts'; $('report').hidden = n !== 'report' };
 function openMenu(id, name, straight) {
   about = { id, name }; $('who').textContent = straight ? `Report ${name}` : name; $('block').textContent = blocked.has(id) ? 'Unblock' : 'Block';
-  $('report').reset(); step(straight ? 'report' : 'acts'); if (!$('menu').open) $('menu').showModal();
+  $('treat').hidden = !mode$ || blocked.has(id) || !mates().some(g => g.id === id); $('report').reset(); step(straight ? 'report' : 'acts'); if (!$('menu').open) $('menu').showModal();
 }
 $('why').innerHTML = '<legend class="small">What happened?</legend>' + Cafe.REASONS.map((r, i) => `<label><input type="radio" name="why" value="${i}" required>${r}</label>`).join('');
 $('shut').onclick = () => $('menu').close();
+$('treat').onclick = () => { $('menu').close(); openShop(about.id) };
 $('toReport').onclick = () => openMenu(about.id, about.name, true);
 $('block').onclick = () => { const on = blocked.has(about.id); send({ t: on ? 'unblock' : 'block', id: about.id }); note(on ? `${about.name} is unblocked.` : `${about.name} is blocked. You won't hear each other.`); $('menu').close() };
 $('report').onsubmit = e => { e.preventDefault(); send({ t: 'report', id: about.id, reason: +new FormData(e.target).get('why') }); $('menu').close() };
@@ -463,10 +697,11 @@ function drawYou() {
 }
 const nameTag = () => { const t = $('tagyou'); if (t) t.textContent = $('name').value.trim() || 'You' };
 function show(m) {
-  mode = m; const inn = m === 'inside';
-  $('door').hidden = m !== 'door'; $('wait').hidden = m !== 'wait'; $('inside').hidden = !inn;
-  setHidden(svg, !inn); $('out').style.visibility = inn ? 'hidden' : ''; $('glass').hidden = !inn; $('view').hidden = !inn; $('tags').hidden = !inn;
+  mode = m; const inn = inShop(), table = m === 'inside';
+  $('door').hidden = m !== 'door'; $('wait').hidden = m !== 'wait'; $('inside').hidden = !table; $('choose').hidden = m !== 'choose';
+  setHidden(svg, !inn); $('out').style.visibility = inn ? 'hidden' : ''; $('glass').hidden = !table; $('view').hidden = !table; $('tags').hidden = !inn;
   $('demo').hidden = LIVE || inn; $('after').hidden = m !== 'door' || !met.size;
+  if (m !== 'choose') { stand?.remove(); stand = null }
   if (!inn) { $('out').classList.remove('zoom'); $('shopdoor').classList.remove('open'); drawYou() }
   head();
 }
@@ -479,6 +714,19 @@ function drawYouAtDoor() {
   const a = mode === 'wait' ? [618, 650] : [600, 716], t0 = performance.now();
   const f = t => { const k = Math.min(1, (t - t0) / 1100); y.setAttribute('transform', `translate(${a[0] + (500 - a[0]) * k} ${a[1] + (642 - a[1]) * k}) scale(${1 - .06 * k})`); if (k < 1 && entering) requestAnimationFrame(f) }; requestAnimationFrame(f);
 }
+/* Picking a table */
+function tables() {
+  const box = $('tables'), had = document.activeElement?.dataset?.t;
+  box.replaceChildren(...TABLES.map((n, t) => {
+    const who = last.people.filter(p => tableOf(p.seat) === t), b = document.createElement('button'); b.className = 'quiet'; b.dataset.t = t; b.disabled = who.length >= n;
+    const c = document.createElement('span'); c.className = 'chairs'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = rep(n, i => `<i${i < who.length ? ' class="on"' : ''}></i>`);
+    const h = document.createElement('b'), w = document.createElement('small'); h.textContent = `Table for ${n}`;
+    w.textContent = who.length >= n ? 'Full' : !who.length ? 'Empty' : who.length > 2 ? `${who[0].name} and ${who.length - 1} more` : who.map(p => p.name).join(' and ');
+    b.append(c, h, w); b.onclick = () => send({ t: 'sit', table: t }); return b;
+  }).map((b, t) => [b, TABLES[t]]).sort((a, b) => a[1] - b[1]).map(a => a[0]));
+  if (had) box.querySelector(`[data-t="${had}"]`)?.focus();
+}
+$('any').onclick = () => send({ t: 'sit' });
 function setWide(v) { wide = v; svg.classList.toggle('wide', v); $('view').textContent = v ? 'My table' : 'Whole café'; aim(); seats(); tags() }
 
 /* ---------- Messages from the café ---------- */
@@ -486,18 +734,35 @@ function handle(m) {
   if (m.now) skew = m.now - Date.now();
   if (m.t === 'state') { last = m; sync() }
   else if (m.t === 'wait') { waitMsg = m; if (mode !== 'wait') show('wait'); waiting() }
-  else if (m.t === 'in') {
-    me = m.id; ends = m.ends; entering = true; waitMsg = null; $('log').replaceChildren(); met.clear(); busy(false);
+  else if (m.t === 'shop') { mode$ = m.mode; $('order').hidden = !mode$; prices() }
+  else if (m.t === 'offer') { const it = MENU[m.item]; offerNo = m.no; $('oi').innerHTML = FOOD[m.item](); $('ot').textContent = `${m.name} wants to treat you to ${it.name}. You both get ${mins(it.min)} more.`; $('offer').hidden = false; clink() }
+  else if (m.t === 'offerover') { if (m.no === offerNo) offerOver(); if (m.text) note(m.text) }
+  else if (m.t === 'asked') shopStep('step2', `Asking ${m.name}…${mode$ === 'free' ? '' : ' You only pay if they accept.'}`)
+  else if (m.t === 'noorder') { closeShop(); note(m.text) }
+  else if (m.t === 'pay') payNow(m)
+  else if (m.t === 'time') ends = m.ends
+  else if (m.t === 'served') served(m)
+  else if (m.t === 'note') note(m.text)
+  else if (m.t === 'in' && m.back) { ends = m.ends; if (mode !== 'inside') { me = m.id; entering = false; show('inside'); aim(true) } sync() }
+  else if (m.t === 'choose') {
+    me = m.id; chooseBy = m.until; entering = true; waitMsg = null; $('log').replaceChildren(); met.clear(); busy(false);
     walkIn(() => {
       if (me !== m.id) return;
-      entering = false; mode = 'inside'; wide = false; svg.classList.remove('wide'); $('view').textContent = 'Whole café';
-      show('inside'); cam = frame(); sync();
-      cam = { x: 900, y: 250, w: 700 }; aim(); note('Your chaya is on the table. Say namaskaram.');
-      if (matchMedia('(hover:hover)').matches) $('text').focus();
+      entering = false; wide = true; svg.classList.add('wide'); $('hint').textContent = ''; show('choose');
+      stand = el('g', standing(look), $('w0')); place(stand, 1500, 440, -1); cam = { x: 700, y: 200, w: 900 }; aim(); sync(); $('any').focus({ preventScroll: true });
+      if (later) { const f = later; later = null; f() }
     });
   }
+  else if (m.t === 'in') {
+    const go = () => {
+      ends = m.ends; sitting = true; wide = false; svg.classList.remove('wide'); $('view').textContent = 'Whole café'; show('inside'); sync();
+      note('Your chaya is on the table. Say namaskaram.'); if (matchMedia('(hover:hover)').matches) $('text').focus();
+    };
+    entering ? later = go : go();
+  }
   else if (m.t === 'say') { if (!entering) speak(m.id, m.text) }
-  else if (m.t === 'murmur') { const g = guests.get(m.id); if (g?.down && mode === 'inside') dots(g) }
+  else if (m.t === 'seatno') $('hint').textContent = m.text
+  else if (m.t === 'murmur') { const g = guests.get(m.id); if (g?.down && inShop()) dots(g) }
   else if (m.t === 'blocked') { blocked.clear(); for (const id of m.ids) { blocked.add(id); const g = guests.get(id); g?.say?.remove(); if (g) g.say = null } for (const g of guests.values()) g.tag?.classList.toggle('off', blocked.has(g.id)) }
   else if (m.t === 'stopped') note(`That message wasn't sent. Please keep it clean: ${m.left} more and you'll be shown out.`)
   else if (m.t === 'reported') { met.delete(m.id); if (mode === 'inside') note(`Thank you. ${m.name} is reported, and you won't hear each other.`); else { $('lead').textContent = `Thank you. ${m.name} has been reported.` } }
@@ -507,37 +772,41 @@ function handle(m) {
 }
 function away([h, p], again) {
   const g = guests.get(me); if (g) { unsit(g); guests.delete(me) }
-  if ($('menu').open) $('menu').close();
-  me = null; entering = false; waitMsg = null; blocked.clear(); for (const w of [...walkers]) { stopWalk(w); w.done() }
+  if ($('menu').open) $('menu').close(); closeShop(); offerOver(); paying = false;
+  me = null; entering = sitting = false; later = null; waitMsg = null; blocked.clear(); for (const w of [...walkers]) { stopWalk(w); w.done() }
   $('title').textContent = h; $('lead').textContent = p; $('go').textContent = again ? 'Have another chaya' : 'Walk in'; busy(false); show('door');
 }
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
 function waiting() { if (!waitMsg) return; const n = waitMsg.pos; $('pos').textContent = `${n === 1 ? "You're next." : `You're number ${n} in line.`} A seat frees up in ${mmss(waitMsg.free - Date.now() - skew)} at the latest.` }
 let warned = 0;
 setInterval(() => {
-  waiting(); if (!me) return; const left = ends - Date.now() - skew;
+  waiting(); if (mode === 'choose') $('soon').textContent = `Your four minutes start when you sit. We'll pick for you in ${mmss(chooseBy - Date.now() - skew)}.`;
+  if (!me) return; const left = ends - Date.now() - skew;
   $('clock').textContent = mmss(left); $('tea').setAttribute('transform', `translate(0 ${(1 - Math.max(0, Math.min(1, left / 240000))) * 40})`);
   $('glass').classList.toggle('low', left < 30000);
-  if (left < 30000 && left > 0 && warned !== ends && mode === 'inside') { warned = ends; note('Last sip: 30 seconds left.') }
+  if (left < 30000 && left > 0 && warned !== ends && mode === 'inside') { warned = ends; note(mode$ ? 'Last sip: 30 seconds left. Tap Order to stay longer.' : 'Last sip: 30 seconds left.') }
 }, 250);
 
 /* ---------- Connection ---------- */
 let send;
 const busy = b => { $('go').disabled = b; $('go').style.opacity = b ? .6 : '' };
 if (LIVE) {
-  let ws, tries = 0, key = store.get('ck-key');
+  let ws, tries = 0, owed = null, key = store.get('ck-key');
   if (!key) store.set('ck-key', key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
   const open = () => {
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-    ws.onopen = () => { tries = 0; ws.send(JSON.stringify({ t: 'hello', key })); busy(false); $('lead').textContent = 'You get four minutes at a table with whoever is there. Then your glass is empty.' };
+    ws.onopen = () => { tries = 0; ws.send(JSON.stringify({ t: 'hello', key })); if (owed) { ws.send(JSON.stringify(owed)); owed = null } busy(false); $('lead').textContent = 'You get four minutes at a table with whoever is there. Then your glass is empty.' };
     ws.onmessage = e => handle(JSON.parse(e.data));
-    ws.onclose = () => { away(['The line dropped', 'Reconnecting you to the café…'], false); busy(true); $('count').textContent = 'Reconnecting…'; setTimeout(open, Math.min(8000, 800 * 2 ** tries++)) };
+    ws.onclose = () => { if (paying) return setTimeout(open, 500); away(['The line dropped', 'Reconnecting you to the café…'], false); busy(true); $('count').textContent = 'Reconnecting…'; setTimeout(open, Math.min(8000, 800 * 2 ** tries++)) };
   };
-  send = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)) };
+  send = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); else if (m.t === 'paid') owed = m };
   busy(true); open();
 } else {
   /* Preview: the real café rules with simulated guests */
-  const cafe = new Cafe({ filter: window.isBad, send: (id, m) => { if (id === 'me') queueMicrotask(() => handle(m)) } });
+  const cafe = new Cafe({
+    filter: window.isBad, pay: { mode: 'free', start: o => cafe.paid(o.no) },
+    send: (id, m) => { if (id === 'me') queueMicrotask(() => handle(m)); else if (m.t === 'offer') setTimeout(() => cafe.answer(id, m.no, true), 1600) }
+  });
   const pick = a => a[Math.floor(Math.random() * a.length)];
   const NAMES = ['Anju', 'Biju', 'Sreeja', 'Rahul', 'Ammini', 'Fathima', 'Jose', 'Deepa', 'Vishnu', 'Kunjumol', 'Shaji', 'Neethu', 'Basheer', 'Lekha', 'Arun', 'Mini', 'Thomas', 'Reshma', 'Suresh', 'Aisha', 'Gopi', 'Merin', 'Haris', 'Parvathy', 'Unni', 'Sneha', 'Rajan', 'Asha', 'Nikhil', 'Beena', 'Joby', 'Devika', 'Salim', 'Maya'];
   const WOMEN = new Set(['Anju', 'Sreeja', 'Ammini', 'Fathima', 'Deepa', 'Kunjumol', 'Neethu', 'Lekha', 'Mini', 'Reshma', 'Aisha', 'Merin', 'Parvathy', 'Sneha', 'Asha', 'Beena', 'Devika', 'Maya']);
@@ -546,24 +815,26 @@ if (LIVE) {
   let n = 0, target = 17;
   const bot = fresh => {
     const used = new Set([...cafe.people.values()].map(p => p.name)), name = pick(NAMES.filter(x => !used.has(x))) || 'Guest', id = 'b' + n++;
-    cafe.visitors.add(id); cafe.enter(id, name, pick(WOMEN.has(name) ? [1, 4, 7] : [0, 2, 3, 5, 6, 8, 9]), true);
-    const p = cafe.people.get(id); if (p && !fresh) { const t = cafe.taken(); p.seat = pick(Array.from({ length: 30 }, (_, i) => i).filter(i => i === p.seat || !t.has(i))) }
+    cafe.visitors.add(id); cafe.enter(id, name, pick(WOMEN.has(name) ? [1, 4, 7, 11, 13, 15, 17, 19, 22, 24, 25] : [0, 2, 3, 5, 6, 8, 9, 10, 12, 14, 16, 18, 20, 21, 23]), true);
+    cafe.sit(id); const p = cafe.people.get(id); if (p && !fresh) { const t = cafe.taken(); p.seat = pick(Array.from({ length: 30 }, (_, i) => i).filter(i => i === p.seat || !t.has(i))) }
     if (p) p.ends = Date.now() + (fresh ? 240000 : 25000 + Math.random() * 210000);
   };
-  while (cafe.people.size < target) bot(false);
+  while (cafe.count() < target) bot(false);
   cafe.connect('me');
   setInterval(() => { cafe.tick(); for (const v of cafe.visitors) if (v !== 'me' && !cafe.people.has(v)) cafe.visitors.delete(v) }, 500);
-  setInterval(() => { if (cafe.people.size < target && !cafe.queue.length) bot(true) }, 3500);
+  setInterval(() => { if (cafe.count() < target && !cafe.queue.length) bot(true) }, 3500);
   setInterval(() => { const all = [...cafe.people.values()].filter(p => p.id !== 'me'); if (all.length) cafe.say(pick(all).id, pick(LINES)) }, 2300);
-  const near = () => { const m = cafe.people.get('me'); return m ? [...cafe.people.values()].filter(p => p.id !== 'me' && Math.floor(p.seat / 6) === Math.floor(m.seat / 6)) : [] };
+  setInterval(() => { const a = near().filter(p => !cafe.apart('me', p.id)); if (a.length && !offerNo && Math.random() < .5) cafe.order(pick(a).id, pick(['kattan', 'pazhampori', 'parippuvada']), 'me') }, 40000);
+  const near = () => { const m = cafe.people.get('me'); return m ? [...cafe.people.values()].filter(p => p.id !== 'me' && tableOf(p.seat) === tableOf(m.seat)) : [] };
   send = m => {
-    if (m.t === 'enter') cafe.enter('me', m.name, m.look, m.adult); else if (m.t === 'move') cafe.move('me', m.seat); else if (m.t === 'leave') cafe.leave('me');
+    if (m.t === 'enter') cafe.enter('me', m.name, m.look, m.adult); else if (m.t === 'sit') cafe.sit('me', m); else if (m.t === 'move') cafe.move('me', m.seat); else if (m.t === 'leave') cafe.leave('me');
+    else if (m.t === 'order') cafe.order('me', m.item, m.to); else if (m.t === 'answer') cafe.answer('me', m.no, m.yes); else if (m.t === 'cancel') cafe.cancel('me'); else if (m.t === 'paid') cafe.paid(m.demo);
     else if (m.t === 'block') cafe.block('me', m.id); else if (m.t === 'unblock') cafe.unblock('me', m.id); else if (m.t === 'report') cafe.report('me', m.id, m.reason);
     else if (m.t === 'say') { cafe.say('me', m.text); setTimeout(() => { const a = near().filter(p => !cafe.apart('me', p.id)); if (a.length) cafe.say(pick(a).id, pick(BACK)) }, 1400 + Math.random() * 1400) }
   };
   $('fill').onclick = () => {
     if (target === 30) { target = 17; for (const p of [...cafe.people.values()].slice(17)) cafe.disconnect(p.id); $('fill').textContent = 'Fill all 30 seats'; return }
-    target = 30; while (cafe.people.size < 30) bot(false);
+    target = 30; while (cafe.count() < 30) bot(false);
     let s = 0; for (const p of cafe.people.values()) p.ends = Date.now() + 20000 + 7000 * s++; cafe.broadcast(); $('fill').textContent = 'Empty some seats';
   };
 }
@@ -584,7 +855,11 @@ $('sound').onclick = async () => {
 
 /* ---------- Controls ---------- */
 $('name').value = store.get('ck-name') || ''; $('adult').checked = store.get('ck-adult') === '1'; $('name').oninput = () => { store.set('ck-name', $('name').value); nameTag() };
-$('look').onclick = () => { look = (look + 1) % LOOKS.length; store.set('ck-look', look); drawYou() };
+$('styles').innerHTML = STYLES.map(([name, ids]) => `<h3>${name}</h3><div>${ids.map(i => `<button type="button" data-l="${i}" aria-label="${name} look ${ids.indexOf(i) + 1}"><svg viewBox="-36 -128 72 92" aria-hidden="true">${upper(LOOKS[i], 'stand')}</svg></button>`).join('')}</div>`).join('');
+const mark = () => { for (const b of $('styles').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.l === look) };
+$('look').onclick = () => { mark(); $('looks').showModal(); $('styles').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest' }) };
+$('styles').onclick = e => { const b = e.target.closest('button'); if (!b) return; look = +b.dataset.l; store.set('ck-look', look); drawYou(); $('looks').close() };
+$('nolook').onclick = () => $('looks').close();
 $('enter').onsubmit = e => { e.preventDefault(); const name = $('name').value.trim(); if (!name) return $('name').focus(); busy(true); if (!$('adult').checked) { busy(false); return } store.set('ck-adult', '1'); send({ t: 'enter', name, look, adult: true }) };
 $('quit').onclick = () => { send({ t: 'leave' }); away(['Come in for a chaya', 'You get four minutes at a table with whoever is there. Then your glass is empty.'], false) };
 $('leave').onclick = () => send({ t: 'leave' });
