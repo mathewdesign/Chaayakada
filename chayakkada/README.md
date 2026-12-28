@@ -39,6 +39,14 @@ Nothing is saved to disk. Blocks, bans and report counts live in the server's me
 
 `TABLES` at the top of `public/cafe.js` lists the chairs at each table. Changing it also means changing the positions in `T` in `public/index.html`.
 
+## Phone calls and lost connections
+
+When someone's phone rings or their signal drops, the seat is kept and the clock is paused for up to 5 minutes per visit. The chat, with anything said meanwhile, comes back with them. If people are waiting outside, a lost connection keeps its seat for 1 minute only. The limits are in `AWAY` in `public/cafe.js`.
+
+## Private messages
+
+With two or more others at the table, a guest can choose one person to write to. Nobody else at the table gets the message. If that person leaves, the message is not sent at all. The bad-word check and reports cover private messages too, marked `(private)` in the log.
+
 ## Selling time
 
 The menu, prices and minutes are in `MENU` in `public/cafe.js`; the limits are in `SHOP` just below it.

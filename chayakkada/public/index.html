@@ -59,12 +59,13 @@ input::placeholder{color:#8fb5ab}
 #glass{display:flex;align-items:center;gap:8px;background:var(--deep);border-radius:8px;padding:6px 14px 6px 8px;font-weight:800;font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
 #glass.low{background:var(--oxide)}
 #glass svg{width:34px;height:46px}
-#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#tags{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
 .tag{position:absolute;translate:-50% -50%;pointer-events:auto;min-height:26px;padding:1px 9px;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:22px;font-weight:600;background:#08363ae0;border-radius:6px}
 .tag.me{background:var(--sun);color:var(--ink)}.tag.off{text-decoration:line-through;opacity:.6}
 @media(max-width:560px){#bar .row{flex-direction:column;align-items:flex-start;gap:6px}#bar .row:last-child{flex-direction:column-reverse;align-items:flex-end}#bar button{padding:6px 12px;font-size:15px}}
 .say{position:absolute;translate:-50% -100%;width:max-content;max-width:190px;background:#fffdf2;color:#231208;border-radius:14px;padding:7px 12px;font-size:15px;line-height:1.3;overflow-wrap:anywhere;animation:pop .2s}
 .say::after{content:'';position:absolute;left:calc(50% - 7px);bottom:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fffdf2}
+.say small{display:block;font-size:13px;font-weight:600;color:#7a2a1c}.say.secret{background:var(--sun)}.say.secret::after{border-top-color:var(--sun)}.say.dn.secret::after{border-bottom-color:var(--sun)}
 .say.dn{translate:-50% 0}.say.dn::after{bottom:auto;top:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#fffdf2}
 @keyframes pop{from{opacity:0;scale:.7}}
 </style>
@@ -78,7 +79,6 @@ input::placeholder{color:#8fb5ab}
 </div>
 </main>
 <style>
-#after{margin-top:12px}
 #age{order:1;display:flex;align-items:center;gap:10px;min-height:44px;flex:1 1 100%;cursor:pointer}#age input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--sun)}#go{order:2}
 #look{display:flex;align-items:center;gap:8px}
 #log{height:clamp(84px,17vh,170px);overflow-y:auto;margin:0 0 10px;padding:0;list-style:none;overscroll-behavior:contain}
@@ -91,6 +91,9 @@ input::placeholder{color:#8fb5ab}
 #links{display:flex;flex-wrap:wrap;gap:0 14px;font-size:14px}#links a{color:var(--soft);padding:6px 0}
 #inside h2{font-size:20px}
 .top button{flex:none}.top .row{flex-wrap:nowrap;gap:8px;flex:none}
+#to:not([hidden]){display:flex;gap:8px;align-items:center;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}#to span{flex:none;font-size:14px;color:var(--soft)}#to button{flex:none;min-height:40px;padding:5px 13px;font-size:15px;background:var(--deep)}#to [aria-pressed=true]{background:var(--sun);color:var(--ink);font-weight:600}#to .left{text-decoration:line-through;opacity:.7}#talk.secret input{border-color:var(--sun)}#log .pv{color:var(--sun);font-size:14px}
+#lost{background:var(--oxide);color:#fff;border-radius:8px;padding:8px 12px;margin-bottom:8px}.tag.zz{max-width:160px;background:#5b6f6a;color:#fff}.zzz{opacity:.45}
+#old ul{list-style:none;margin:0 0 8px;padding:0}#old li{padding:3px 0;overflow-wrap:anywhere}#old b{color:var(--sun);font-weight:600}
 #offer:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--sun);color:var(--ink);border-radius:10px;padding:10px 12px;margin-bottom:8px}#offer svg{width:48px;height:42px;flex:none}#offer p{flex:1 1 180px;margin:0;color:var(--ink);line-height:1.3}#offer .go{background:var(--oxide);color:#fff}#offer .quiet{background:#2b140918}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
 @media(min-width:900px){#panel:has(#inside:not([hidden])){justify-content:stretch}#inside{height:100%;display:flex;flex-direction:column}#log{height:auto;flex:1}#chips{flex-wrap:wrap}}
@@ -107,7 +110,7 @@ input::placeholder{color:#8fb5ab}
     </form>
     <p class="small">Adults only. Be kind inside. Bad words are stopped, and anyone who keeps it up is shown out.</p>
     <nav id="links" aria-label="About this café"><a href="about.html">About</a><a href="pricing.html" id="pl">Menu</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="contact.html">Contact</a></nav>
-    <button class="quiet" id="after" hidden>Report someone from that table</button>
+    <div class="row" style="margin-top:12px"><button class="quiet" id="reread" hidden>Read your last chat</button><button class="quiet" id="after" hidden>Report someone from that table</button></div>
   </div>
   <div id="wait" hidden role="status">
     <h2>The café is full</h2>
@@ -123,11 +126,13 @@ input::placeholder{color:#8fb5ab}
   </div>
   <div id="inside" hidden>
     <div class="top"><h2 id="table"></h2><div class="row"><button class="go" id="order" hidden>Order</button><button class="quiet" id="leave">Leave</button></div></div>
+    <p id="lost" role="status" hidden>Reconnecting… your seat is kept.</p>
     <div id="offer" role="alert" hidden><svg id="oi" viewBox="-24 -34 48 42" aria-hidden="true"></svg><p id="ot"></p><button class="go" id="yes">Accept</button><button class="quiet" id="nah">No thanks</button></div>
     <ul id="log" aria-live="polite" tabindex="0" aria-label="Conversation at your table"></ul>
     <div id="chips"></div>
+    <div id="to" role="group" aria-label="Who gets your message" hidden></div>
     <form id="talk" class="row" style="flex-wrap:nowrap"><input id="text" maxlength="140" autocomplete="off" placeholder="Say something" aria-label="Say something to your table"><button class="go">Say</button></form>
-    <p class="small">Only your table hears you. Tap a name to block or report.</p>
+    <p class="small" id="hear">Only your table hears you. Tap a name to block or report.</p>
   </div>
   <div id="demo" class="small" hidden><p class="small">Preview: the other guests are simulated. <button class="quiet" id="fill" style="margin-top:6px">Fill all 30 seats</button></p></div>
 </section>
@@ -158,6 +163,7 @@ dialog p{margin-bottom:8px}
 #styles button{margin:0;padding:4px 0 0;background:#3f8f8a;overflow:hidden;line-height:0}#styles button:hover{background:#5fb3a3}#styles button[aria-pressed=true]{background:var(--sun)}#styles svg{width:100%;height:78px}
 #nolook{position:sticky;bottom:-20px}
 </style>
+<dialog id="old" aria-labelledby="ol"><h2 id="ol">Your last chat</h2><p>Only you can see this. It disappears when you sit down again or close this tab.</p><ul id="oldlog"></ul><button class="quiet" id="noold">Close</button></dialog>
 <dialog id="looks" aria-labelledby="lh"><h2 id="lh">Who are you today?</h2><div id="styles"></div><button class="quiet" id="nolook">Close</button></dialog>
 <dialog id="shop" aria-labelledby="sh">
   <h2 id="sh">What will you have?</h2>
@@ -170,6 +176,7 @@ dialog p{margin-bottom:8px}
   <div id="pick"></div>
   <div id="acts">
     <p id="about">Block: you stop hearing each other, and you won't be seated together if another table is free.</p>
+    <button class="go" id="whisper">Message privately</button>
     <button class="go" id="treat">Treat them to something</button>
     <button class="quiet" id="block">Block</button>
     <button class="quiet" id="toReport">Report</button>
@@ -526,7 +533,7 @@ brew(1300); requestAnimationFrame(loop);
 /* ---------- Guests ---------- */
 function sit(g) {
   const s = seatAt(g.seat); g.w = null; g.down = true;
-  g.el = el('g', `<g class="body">${seated(g.look, s.front)}</g>`, $((s.front ? 'f' : 'b') + s.t)); place(g.el, s.x, s.y);
+  g.el = el('g', `<g class="body">${seated(g.look, s.front)}</g>`, $((s.front ? 'f' : 'b') + s.t)); place(g.el, s.x, s.y); g.el.classList.toggle('zzz', !!g.away);
   g.cup = el('g', '', $('g' + s.t)); lay(g);
   tags();
 }
@@ -564,6 +571,7 @@ function sync() {
       g.plates = p.plates;
       if (live && g.down && g.seat === p.seat) { const t = tableOf(p.seat); trips.set(t, [...(trips.get(t) || []), [p.id, p.ate]]) } else { g.ate = p.ate; if (g.down) lay(g) }
     }
+    if (g && !g.away !== !p.away) { g.away = p.away; g.el?.classList.toggle('zzz', p.away); g.tag?.remove(); g.tag = null }
     if (g && g.seat !== p.seat) {
       const from = route(g.seat).slice(2).reverse(), to = route(p.seat).slice(2); unsit(g); g.seat = p.seat; if (p.id === me) moved = true;
       g.w = live ? walk(g.look, [...from, ...to], true, () => sit(g)) : void sit(g);
@@ -591,6 +599,7 @@ function tags() {
     if (!near.has(g) || !g.down) { g.tag?.remove(); g.say?.remove(); g.tag = g.say = null; continue }
     if (g.tag) continue;
     const b = g.tag = document.createElement('button'); b.className = 'tag' + (g.id === me ? ' me' : '') + (blocked.has(g.id) ? ' off' : ''); b.textContent = g.id === me ? 'You' : g.name;
+    if (g.away && g.id !== me) { b.classList.add('zz'); b.textContent = g.name + ' (away)' }
     if (g.id === me) b.disabled = true; else {
       b.title = 'Block or report ' + g.name; b.setAttribute('aria-haspopup', 'dialog');
       b.onclick = () => openMenu(g.id, g.name);
@@ -602,22 +611,37 @@ function tags() {
 function head() {
   const here = last.people.length + (last.choosing || 0); $('count').textContent = `${here} of ${last.cap} seats`;
   const full = here >= last.cap; setHidden($('full'), !full);
-  const m = guests.get(me);
+  drawTo(); const m = guests.get(me);
   if (m) { const o = mates().filter(g => g.id !== me).map(g => g.name); $('table').textContent = `Table ${seatAt(m.seat).t + 1}` + (o.length ? ` with ${o.length > 2 ? o.slice(0, 2).join(', ') + ` and ${o.length - 2} more` : o.join(' and ')}` : ', just you for now') }
   // people waiting on the bench outside
   const n = Math.min(3, Math.max(0, last.waiting - (mode === 'wait' ? 1 : 0)));
   $('bench').innerHTML = rep(n, i => `<g transform="translate(${660 + i * 48} 588) scale(.8)">${upper(LOOKS[(i * 3 + 2) % 10], 'stand')}<path d="M-20 0H20L16 58H-16Z" fill="${LOOKS[(i * 3 + 2) % 10].l}"/></g>`);
 }
-function speak(id, text) {
+/* The chat so far. Kept for this browser tab only, so it survives a call or a reload. */
+const tab = { get(k) { try { return sessionStorage.getItem(k) } catch { return null } }, set(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v) } catch {} } };
+let chat = [], heardTo = 0; try { chat = JSON.parse(tab.get('ck-chat')) || [] } catch {}
+function line(id, name, text, to, toName) {
+  const hush = !to ? '' : id === me ? ` to ${toName}, privately` : ' to you, privately';
+  const li = document.createElement('li'), b = document.createElement(id === me ? 'b' : 'button'); b.textContent = id === me ? 'You' : name;
+  if (id !== me) { met.set(id, name); b.type = 'button'; b.title = 'Block or report ' + name; b.onclick = () => openMenu(id, name) }
+  if (hush) { const s = document.createElement('span'); s.className = 'pv'; s.textContent = hush; li.append(b, s, ': ', text) } else li.append(b, ' ', text);
+  addLog(li);
+  chat.push([(id === me ? 'You' : name) + hush, text]); if (chat.length > 150) chat.shift(); tab.set('ck-chat', JSON.stringify(chat));
+}
+function catchUp(list) { // add only what this page has not shown yet
+  const fresh = list.filter(e => e.n > heardTo); if (!fresh.length) return;
+  if (!heardTo) chat = []; else note('While you were away:');
+  for (const e of fresh) { heardTo = e.n; line(e.id, e.name, e.text, e.to, e.toName) }
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function speak(id, text, to, toName) {
   const g = guests.get(id); if (!g || blocked.has(id)) return;
-  const li = document.createElement('li'), b = document.createElement(id === me ? 'b' : 'button'); b.textContent = id === me ? 'You' : g.name;
-  if (id !== me) { met.set(id, g.name); b.type = 'button'; b.title = 'Block or report ' + g.name; b.onclick = () => openMenu(id, g.name) }
-  li.append(b, ' ', text); addLog(li);
+  line(id, g.name, text, to, toName); if (id !== me) lastTalk = id;
   if (!g.down) return;
   const body = g.el.firstElementChild; body.classList.remove('talk'); void body.getBoundingClientRect(); body.classList.add('talk');
   if (!g.tag) return dots(g);
   g.say?.remove(); clearTimeout(g.hush);
-  const s = g.say = document.createElement('div'); s.className = 'say' + (seatAt(g.seat).front ? ' dn' : ''); s.textContent = text; s.setAttribute('aria-hidden', 'true'); $('tags').append(s); shoot();
+  const s = g.say = document.createElement('div'); s.className = 'say' + (seatAt(g.seat).front ? ' dn' : '') + (to ? ' secret' : ''); s.textContent = text; if (to) { const w = document.createElement('small'); w.textContent = id === me ? `Only ${toName}` : 'Only you'; s.prepend(w) } s.setAttribute('aria-hidden', 'true'); $('tags').append(s); shoot();
   g.hush = setTimeout(() => { s.remove(); if (g.say === s) g.say = null }, 4500 + text.length * 40);
   clink();
 }
@@ -636,8 +660,11 @@ $('items').innerHTML = Cafe.MENU.map(m => `<button data-i="${m.id}">${icon(m.id)
 const prices = () => { for (const b of $('items').children) { const m = MENU[b.dataset.i], free = mode$ === 'free'; b.querySelector('strong').textContent = free ? `+${mins(m.min)}` : `₹${m.price}`; b.querySelector('i').textContent = free ? m.name : `${m.name}, ${mins(m.min)} more` } };
 const forWho = () => $('for').querySelector(':checked')?.value || '';
 const dealText = () => { if (mode$ === 'free') { $('deal').textContent = (forWho() ? 'You both get the extra minutes, once they accept.' : 'Adds minutes to your glass.') + ` You can order ${Cafe.SHOP.freeOrders} times in a visit.`; return } const t = mode$ === 'live' ? '' : mode$ === 'test' ? ' Test mode: no real money is taken.' : ' Preview: no money is taken.'; $('deal').textContent = (forWho() ? 'You pay once and you both get the extra minutes. They have to accept first.' : 'Adds minutes to your glass.') + ' This is a virtual café: nothing is delivered to you.' + t };
-function openShop(who = '') {
-  $('for').replaceChildren(Object.assign(document.createElement('legend'), { textContent: 'Who is it for?' }), ...[['', 'Me'], ...mates().filter(g => g.id !== me && !blocked.has(g.id)).map(g => [g.id, `Treat ${g.name}`])].map(([v, t]) => {
+let lastTalk = null; // who spoke to you most recently: the likeliest person to treat
+function openShop(who) {
+  const near = mates().filter(g => g.id !== me && !g.away && !blocked.has(g.id));
+  who = near.some(g => g.id === who) ? who : near.some(g => g.id === lastTalk) ? lastTalk : near[0]?.id || '';
+  $('for').replaceChildren(Object.assign(document.createElement('legend'), { textContent: 'Who is it for?' }), ...[...near.map(g => [g.id, `Treat ${g.name}`]), ['', 'Me']].map(([v, t]) => {
     const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span'); i.type = 'radio'; i.name = 'for'; i.value = v; i.checked = v === who; s.textContent = t; l.append(i, s); return l }));
   if (!forWho()) $('for').querySelector('input').checked = true;
   dealText(); shopStep('step1'); if (!$('shop').open) $('shop').showModal();
@@ -672,14 +699,29 @@ function served(m) {
   note(m.to ? `${you ? 'You' : m.name} treated ${m.to === me ? 'you' : m.toName} to ${it.name}. ${you || m.to === me ? `${more} for both of you.` : ''}` : `${you ? `Your ${it.name} is on its way. ${more}.` : `${m.name} ordered ${it.name}.`}`);
 }
 
+/* Writing to the whole table, or privately to one person when several are there */
+let toWho = '', toName = '';
+function setTo(id, name = '') { toWho = id; toName = name; drawTo() }
+function drawTo() {
+  const near = mode === 'inside' ? mates().filter(g => g.id !== me && !blocked.has(g.id)) : [], here = near.some(g => g.id === toWho);
+  $('to').hidden = near.length < 2 && !toWho;
+  const list = [['', 'Everyone'], ...near.map(g => [g.id, g.name])]; if (toWho && !here) list.push([toWho, toName]);
+  const sign = JSON.stringify([list, toWho, here]); if ($('to').dataset.s !== sign) {
+    $('to').dataset.s = sign; const label = document.createElement('span'); label.textContent = 'To';
+    $('to').replaceChildren(label, ...list.map(([id, name]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', id === toWho); if (id && id === toWho && !here) b.className = 'left'; b.onclick = () => { setTo(id, id ? name : ''); $('text').focus() }; return b }));
+  }
+  $('talk').classList.toggle('secret', !!toWho); $('text').placeholder = toWho ? `Only ${toName} will see this` : 'Say something';
+  $('hear').textContent = toWho ? `Private: the others at your table can't see it.` : 'Only your table hears you. Tap a name to block or report.';
+}
 let about = null;
 const step = n => { $('pick').hidden = n !== 'pick'; $('acts').hidden = n !== 'acts'; $('report').hidden = n !== 'report' };
 function openMenu(id, name, straight) {
   about = { id, name }; $('who').textContent = straight ? `Report ${name}` : name; $('block').textContent = blocked.has(id) ? 'Unblock' : 'Block';
-  $('treat').hidden = !mode$ || blocked.has(id) || !mates().some(g => g.id === id); $('report').reset(); step(straight ? 'report' : 'acts'); if (!$('menu').open) $('menu').showModal();
+  $('whisper').hidden = blocked.has(id) || mates().length < 3 || !mates().some(g => g.id === id); $('treat').hidden = !mode$ || blocked.has(id) || !mates().some(g => g.id === id); $('report').reset(); step(straight ? 'report' : 'acts'); if (!$('menu').open) $('menu').showModal();
 }
 $('why').innerHTML = '<legend class="small">What happened?</legend>' + Cafe.REASONS.map((r, i) => `<label><input type="radio" name="why" value="${i}" required>${r}</label>`).join('');
 $('shut').onclick = () => $('menu').close();
+$('whisper').onclick = () => { $('menu').close(); setTo(about.id, about.name); $('text').focus() };
 $('treat').onclick = () => { $('menu').close(); openShop(about.id) };
 $('toReport').onclick = () => openMenu(about.id, about.name, true);
 $('block').onclick = () => { const on = blocked.has(about.id); send({ t: on ? 'unblock' : 'block', id: about.id }); note(on ? `${about.name} is unblocked.` : `${about.name} is blocked. You won't hear each other.`); $('menu').close() };
@@ -700,7 +742,7 @@ function show(m) {
   mode = m; const inn = inShop(), table = m === 'inside';
   $('door').hidden = m !== 'door'; $('wait').hidden = m !== 'wait'; $('inside').hidden = !table; $('choose').hidden = m !== 'choose';
   setHidden(svg, !inn); $('out').style.visibility = inn ? 'hidden' : ''; $('glass').hidden = !table; $('view').hidden = !table; $('tags').hidden = !inn;
-  $('demo').hidden = LIVE || inn; $('after').hidden = m !== 'door' || !met.size;
+  $('demo').hidden = LIVE || inn; $('after').hidden = m !== 'door' || !met.size; $('reread').hidden = m !== 'door' || !chat.length;
   if (m !== 'choose') { stand?.remove(); stand = null }
   if (!inn) { $('out').classList.remove('zoom'); $('shopdoor').classList.remove('open'); drawYou() }
   head();
@@ -743,7 +785,7 @@ function handle(m) {
   else if (m.t === 'time') ends = m.ends
   else if (m.t === 'served') served(m)
   else if (m.t === 'note') note(m.text)
-  else if (m.t === 'in' && m.back) { ends = m.ends; if (mode !== 'inside') { me = m.id; entering = false; show('inside'); aim(true) } sync() }
+  else if (m.t === 'in' && m.back) { ends = m.ends; look = m.look; $('lost').hidden = true; busy(false); if (mode !== 'inside') { me = m.id; tab.set('ck-visit', me); $('log').replaceChildren(); met.clear(); heardTo = 0; note('Welcome back. Your seat was kept.'); entering = false; show('inside'); aim(true) } sync() }
   else if (m.t === 'choose') {
     me = m.id; chooseBy = m.until; entering = true; waitMsg = null; $('log').replaceChildren(); met.clear(); busy(false);
     walkIn(() => {
@@ -755,12 +797,15 @@ function handle(m) {
   }
   else if (m.t === 'in') {
     const go = () => {
-      ends = m.ends; sitting = true; wide = false; svg.classList.remove('wide'); $('view').textContent = 'Whole café'; show('inside'); sync();
+      ends = m.ends; sitting = true; chat = []; heardTo = 0; tab.set('ck-chat', null); tab.set('ck-visit', me); wide = false; svg.classList.remove('wide'); $('view').textContent = 'Whole café'; show('inside'); sync();
       note('Your chaya is on the table. Say namaskaram.'); if (matchMedia('(hover:hover)').matches) $('text').focus();
     };
     entering ? later = go : go();
   }
-  else if (m.t === 'say') { if (!entering) speak(m.id, m.text) }
+  else if (m.t === 'say') { if (m.n > heardTo) { heardTo = m.n; if (!entering) speak(m.id, m.text, m.to, m.toName) } }
+  else if (m.t === 'nosay') { if (!$('text').value) $('text').value = m.text; note(`That wasn't sent, because ${toName || 'they'} can't get it now. Choose who to write to.`); setTo('') }
+  else if (m.t === 'chat') { if (!entering) catchUp(m.list) }
+  else if (m.t === 'gone') away(['Your seat was given away', 'You were away for too long, or the café restarted. Walk in again to find a new table.'], false)
   else if (m.t === 'seatno') $('hint').textContent = m.text
   else if (m.t === 'murmur') { const g = guests.get(m.id); if (g?.down && inShop()) dots(g) }
   else if (m.t === 'blocked') { blocked.clear(); for (const id of m.ids) { blocked.add(id); const g = guests.get(id); g?.say?.remove(); if (g) g.say = null } for (const g of guests.values()) g.tag?.classList.toggle('off', blocked.has(g.id)) }
@@ -773,7 +818,7 @@ function handle(m) {
 function away([h, p], again) {
   const g = guests.get(me); if (g) { unsit(g); guests.delete(me) }
   if ($('menu').open) $('menu').close(); closeShop(); offerOver(); paying = false;
-  me = null; entering = sitting = false; later = null; waitMsg = null; blocked.clear(); for (const w of [...walkers]) { stopWalk(w); w.done() }
+  toWho = toName = ''; lastTalk = null; tab.set('ck-visit', null); $('lost').hidden = true; me = null; entering = sitting = false; later = null; waitMsg = null; blocked.clear(); for (const w of [...walkers]) { stopWalk(w); w.done() }
   $('title').textContent = h; $('lead').textContent = p; $('go').textContent = again ? 'Have another chaya' : 'Walk in'; busy(false); show('door');
 }
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
@@ -791,16 +836,29 @@ setInterval(() => {
 let send;
 const busy = b => { $('go').disabled = b; $('go').style.opacity = b ? .6 : '' };
 if (LIVE) {
-  let ws, tries = 0, owed = null, key = store.get('ck-key');
+  let ws, tries = 0, owed = null, timer = 0, heard = 0, key = store.get('ck-key');
   if (!key) store.set('ck-key', key = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''));
   const open = () => {
+    clearTimeout(timer); if (ws) { ws.onclose = ws.onmessage = ws.onopen = null; ws.close() }
+    const visit = tab.get('ck-visit'); if (visit && mode === 'door') $('lead').textContent = 'Taking you back to your table…';
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-    ws.onopen = () => { tries = 0; ws.send(JSON.stringify({ t: 'hello', key })); if (owed) { ws.send(JSON.stringify(owed)); owed = null } busy(false); $('lead').textContent = 'You get four minutes at a table with whoever is there. Then your glass is empty.' };
-    ws.onmessage = e => handle(JSON.parse(e.data));
-    ws.onclose = () => { if (paying) return setTimeout(open, 500); away(['The line dropped', 'Reconnecting you to the café…'], false); busy(true); $('count').textContent = 'Reconnecting…'; setTimeout(open, Math.min(8000, 800 * 2 ** tries++)) };
+    ws.onopen = () => { tries = 0; ws.send(JSON.stringify({ t: 'hello', key, visit: visit || undefined })); if (owed) { ws.send(JSON.stringify(owed)); owed = null } if (visit) return; busy(false); $('lead').textContent = 'You get four minutes at a table with whoever is there. Then your glass is empty.' };
+    ws.onmessage = e => { heard = Date.now(); handle(JSON.parse(e.data)) };
+    ws.onclose = () => {
+      if (paying || mode === 'inside') { $('lost').hidden = false; timer = setTimeout(open, Math.min(5000, 400 * 2 ** tries++)); return }
+      if (tab.get('ck-visit')) { timer = setTimeout(open, Math.min(5000, 800 * 2 ** tries++)); return }
+      away(['The line dropped', 'Reconnecting you to the café…'], false); busy(true); $('count').textContent = 'Reconnecting…'; timer = setTimeout(open, Math.min(8000, 800 * 2 ** tries++)) };
   };
   send = m => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); else if (m.t === 'paid') owed = m };
   busy(true); open();
+  // Back from a call or another app: the old connection may be dead without knowing it, so ask and wait briefly.
+  const wake = () => {
+    if (ws.readyState > 1) { tries = 0; return open() }
+    if (ws.readyState !== 1) return;
+    const t = Date.now(); send({ t: 'here' }); setTimeout(() => { if (!document.hidden && heard < t && ws.readyState !== 0) { $('lost').hidden = mode !== 'inside'; tries = 0; open() } }, 2500);
+  };
+  document.addEventListener('visibilitychange', () => document.hidden ? send({ t: 'away' }) : wake());
+  addEventListener('pageshow', e => { if (e.persisted) wake() }); addEventListener('online', wake);
 } else {
   /* Preview: the real café rules with simulated guests */
   const cafe = new Cafe({
@@ -821,6 +879,7 @@ if (LIVE) {
   };
   while (cafe.count() < target) bot(false);
   cafe.connect('me');
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cafe.hide('me'); else { cafe.here('me'); cafe.replay('me') } });
   setInterval(() => { cafe.tick(); for (const v of cafe.visitors) if (v !== 'me' && !cafe.people.has(v)) cafe.visitors.delete(v) }, 500);
   setInterval(() => { if (cafe.count() < target && !cafe.queue.length) bot(true) }, 3500);
   setInterval(() => { const all = [...cafe.people.values()].filter(p => p.id !== 'me'); if (all.length) cafe.say(pick(all).id, pick(LINES)) }, 2300);
@@ -830,7 +889,7 @@ if (LIVE) {
     if (m.t === 'enter') cafe.enter('me', m.name, m.look, m.adult); else if (m.t === 'sit') cafe.sit('me', m); else if (m.t === 'move') cafe.move('me', m.seat); else if (m.t === 'leave') cafe.leave('me');
     else if (m.t === 'order') cafe.order('me', m.item, m.to); else if (m.t === 'answer') cafe.answer('me', m.no, m.yes); else if (m.t === 'cancel') cafe.cancel('me'); else if (m.t === 'paid') cafe.paid(m.demo);
     else if (m.t === 'block') cafe.block('me', m.id); else if (m.t === 'unblock') cafe.unblock('me', m.id); else if (m.t === 'report') cafe.report('me', m.id, m.reason);
-    else if (m.t === 'say') { cafe.say('me', m.text); setTimeout(() => { const a = near().filter(p => !cafe.apart('me', p.id)); if (a.length) cafe.say(pick(a).id, pick(BACK)) }, 1400 + Math.random() * 1400) }
+    else if (m.t === 'say') { cafe.say('me', m.text, m.to); setTimeout(() => { const a = near().filter(p => !cafe.apart('me', p.id) && (!m.to || p.id === m.to)); if (a.length) cafe.say(pick(a).id, pick(BACK), m.to ? 'me' : null) }, 1400 + Math.random() * 1400) }
   };
   $('fill').onclick = () => {
     if (target === 30) { target = 17; for (const p of [...cafe.people.values()].slice(17)) cafe.disconnect(p.id); $('fill').textContent = 'Fill all 30 seats'; return }
@@ -859,13 +918,17 @@ $('styles').innerHTML = STYLES.map(([name, ids]) => `<h3>${name}</h3><div>${ids.
 const mark = () => { for (const b of $('styles').querySelectorAll('button')) b.setAttribute('aria-pressed', +b.dataset.l === look) };
 $('look').onclick = () => { mark(); $('looks').showModal(); $('styles').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest' }) };
 $('styles').onclick = e => { const b = e.target.closest('button'); if (!b) return; look = +b.dataset.l; store.set('ck-look', look); drawYou(); $('looks').close() };
+$('reread').onclick = () => { $('oldlog').replaceChildren(...chat.map(([who, text]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = who; li.append(b, ' ', text); return li })); $('old').showModal() };
+$('noold').onclick = () => $('old').close();
 $('nolook').onclick = () => $('looks').close();
 $('enter').onsubmit = e => { e.preventDefault(); const name = $('name').value.trim(); if (!name) return $('name').focus(); busy(true); if (!$('adult').checked) { busy(false); return } store.set('ck-adult', '1'); send({ t: 'enter', name, look, adult: true }) };
 $('quit').onclick = () => { send({ t: 'leave' }); away(['Come in for a chaya', 'You get four minutes at a table with whoever is there. Then your glass is empty.'], false) };
 $('leave').onclick = () => send({ t: 'leave' });
 $('view').onclick = () => setWide(!wide);
 let lastSay = 0;
-const say = t => { if (!t.trim() || Date.now() - lastSay < 700) return false; lastSay = Date.now(); send({ t: 'say', text: t }); return true };
+const say = t => { if (!t.trim() || Date.now() - lastSay < 700) return false; lastSay = Date.now();
+  if (toWho && !mates().some(g => g.id === toWho && !blocked.has(g.id))) { note(`${toName} isn't at your table now, so that wasn't sent. Choose who to write to.`); setTo(''); return false }
+  send({ t: 'say', text: t, to: toWho || undefined }); return true };
 $('talk').onsubmit = e => { e.preventDefault(); if (say($('text').value)) $('text').value = '' };
 for (const c of ['Namaskaram!', 'Sugamano?', 'Evideya naadu?', 'Nalla mazha, alle?', 'Oru chaya koodi!']) { const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.onclick = () => say(c); $('chips').append(b) }
 show('door');

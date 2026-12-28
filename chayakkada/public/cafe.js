@@ -36,6 +36,12 @@
     freeOrders: 3         // while ordering is free: orders per person per visit, so seats still come free
   };
 
+  const AWAY = {
+    notice: 8 * 1000,     // a page in the background this long counts as stepping away
+    pause: 5 * MIN,       // the clock can stand still this long in one visit
+    busy: MIN             // someone who lost their connection gets only this long when people are waiting outside
+  };
+
   class Cafe {
     /* send(id, message) delivers one message to one visitor */
     constructor({ send, stay = 4 * 60 * 1000, now = Date.now, filter = () => false, log = () => {}, pay = null }) {
@@ -61,24 +67,46 @@
       const k = this.keys.get(id);
       if (k && !this.people.has(id) && !this.choosing.has(id) && !this.queue.some(q => q.id === id) && typeof key === 'string' && /^[\w-]{16,64}$/.test(key)) k.key = key;
     }
-    disconnect(id) {
+    /* ----- Stepping away: a phone call, a UPI app, a lost signal -----
+       The seat is kept and the clock is paused, up to AWAY.pause in one visit. */
+    disconnect(id, seen = this.now()) {
       this.visitors.delete(id);
       const p = this.people.get(id);
-      if (p && p.hold > this.now()) { p.away = true; return; } // gone to a UPI app: keep the seat
+      if (p) { p.off = true; this.step(p, p.hid || seen); return this.broadcast(); }
       this.remove(id); this.keys.delete(id);
     }
-    /* A buyer coming back from the UPI app on a new connection gets the old seat back. */
-    resume(id) {
+    hide(id) { const p = this.people.get(id); if (p && !p.hid) p.hid = this.now(); } // the page went to the background
+    here(id) {
+      const p = this.people.get(id); if (!p) return;
+      p.hid = 0; if (!p.away) return;
+      this.unpause(p); p.away = false;
+      this.send(id, { t: 'time', ends: p.ends, now: this.now() });
+      this.mates(p, p.name + ' is back.'); this.broadcast();
+    }
+    step(p, since) {
+      if (p.away) return;
+      p.away = true; p.left ??= AWAY.pause; p.awayAt = since; p.paused = p.left > 0;
+      this.mates(p, p.name + ' stepped away. Their seat is kept for a few minutes.');
+    }
+    unpause(p) {
+      if (!p.paused) return;
+      const used = Math.min(this.now() - p.awayAt, p.left); p.ends += used; p.left -= used; p.paused = false;
+    }
+    mates(p, text) { for (const q of this.people.values()) if (q !== p && tableOf(q.seat) === tableOf(p.seat) && !this.apart(p.id, q.id)) this.tell(q.id, text); }
+    /* Same browser and same visit on a new connection: find the seat it left. */
+    resume(id, visit) {
       const k = this.keyOf(id);
-      for (const p of this.people.values()) if (p.id !== id && p.hold > this.now() && this.keyOf(p.id) === k) return p.id;
+      for (const p of this.people.values()) if (p.id !== id && this.keyOf(p.id) === k && (p.off || p.id === visit)) return p.id;
       return null;
     }
     back(id) {
       const p = this.people.get(id); if (!p) return;
-      this.visitors.add(id); p.away = false;
+      this.visitors.add(id); p.off = false; this.here(id); p.hid = 0;
       if (![...this.orders.values()].some(o => o.state === 'paying' && (o.by === id || o.to === id))) p.hold = 0;
-      this.send(id, { t: 'in', back: true, id, seat: p.seat, ends: p.ends, now: this.now() }); this.send(id, this.state()); this.tellBlocked(id);
+      this.send(id, { t: 'in', back: true, id, name: p.name, look: p.look, seat: p.seat, ends: p.ends, now: this.now() });
+      this.send(id, this.state()); this.tellBlocked(id); this.replay(id);
     }
+    replay(id) { const p = this.people.get(id); if (p) this.send(id, { t: 'chat', list: p.chat.filter(e => e.id === id || !this.apart(id, e.id)) }); }
 
     /* ----- Ordering ----- */
     room(p, item) { return p.ends - this.now() + item.min * MIN <= SHOP.most; }
@@ -94,6 +122,7 @@
       if (to == null || to === id) { this.orders.set(o.no, o); return this.charge(o); }
       const f = this.people.get(to);
       if (!f || tableOf(f.seat) !== tableOf(p.seat) || this.apart(id, to)) return no('They are not at your table any more.');
+      if (f.away) return no(f.name + ' has stepped away. Try again when they are back.');
       if (f.refused?.has(this.keyOf(id))) return no(f.name + ' already said no thanks.');
       if (!this.room(f, item)) return no(f.name + "'s glass is full already.");
       if ([...this.orders.values()].some(x => x.state === 'offered' && x.to === to)) return no(f.name + ' is answering another offer. Try again in a moment.');
@@ -133,7 +162,7 @@
       if (!p) { if (o.to && this.people.has(o.to)) this.drop(o); o.state = 'over'; return false; }
       const f = o.to && !this.apart(o.by, o.to) ? this.people.get(o.to) : null; o.state = 'served'; p.unpaid = 0; p.orders = (p.orders || 0) + 1;
       for (const q of [p, f]) if (q) {
-        q.ends = Math.max(q.ends, now) + o.item.min * MIN; q.ate = o.item.id; q.plates = (q.plates || 0) + 1; q.hold = q.away ? now + MIN : 0;
+        q.ends = Math.max(q.ends, q.paused ? q.awayAt : now) + o.item.min * MIN; q.ate = o.item.id; q.plates = (q.plates || 0) + 1; q.hold = q.off ? now + MIN : 0;
         this.send(q.id, { t: 'time', ends: q.ends, now });
       }
       const table = tableOf(p.seat);
@@ -211,7 +240,7 @@
       this.choosing.delete(id); this.seat(g, seat); this.broadcast();
     }
     seat({ id, name, look }, seat) {
-      const p = { id, name, look, seat, ends: this.now() + this.stay, last: 0 };
+      const p = { chat: [], id, name, look, seat, ends: this.now() + this.stay, last: 0 };
       this.people.set(p.id, p);
       this.recent.set(p.id, { key: this.keyOf(p.id), name: p.name, said: [], heard: new Set(), left: 0 });
       this.send(p.id, { t: 'in', id: p.id, seat: p.seat, ends: p.ends, now: this.now() });
@@ -223,9 +252,9 @@
       for (let t = 0; t < TABLES.length; t++) {
         const free = [];
         for (let i = START[t]; i < START[t] + TABLES[t]; i++) if (!taken.has(i)) free.push(i);
-        const n = TABLES[t] - free.length;
+        const n = [...this.people.values()].filter(p => !p.away && tableOf(p.seat) === t).length; // company that is really there
         if (!free.length) continue;
-        const score = (n === 0 ? 99 - TABLES[t] : n) + (this.clash(id, t) ? 1000 : 0); // blocked pairs sit apart unless nothing else is free
+        const score = (n === 0 ? 99 - free.length : n) + (this.clash(id, t) ? 1000 : 0); // blocked pairs sit apart unless nothing else is free
         if (!best || score < best.score) best = { score, seat: free[0] };
       }
       return best.seat;
@@ -240,25 +269,32 @@
       p.seat = seat; this.broadcast();
     }
     /* Words go only to your own table. Other tables just see that you are talking. */
-    say(id, text) {
+    say(id, text, to) {
       const p = this.people.get(id), now = this.now();
       text = clean(text, 140);
       if (!p || !text || now - p.last < 600) return;
+      // A private message reaches that one person or nobody. It never falls back to the whole table.
+      let f = null;
+      if (to != null) {
+        f = this.people.get(to);
+        if (!f || f === p || tableOf(f.seat) !== tableOf(p.seat) || this.apart(id, to)) return this.send(id, { t: 'nosay', text });
+      }
       p.last = now;
       if (this.filter(text)) {
         const key = this.keyOf(id), list = (this.strikes.get(key) || []).filter(t => now - t < HOUR); list.push(now); this.strikes.set(key, list);
         if (list.length >= RULES.strikes) { this.strikes.delete(key); return this.showOut(key, RULES.strikeBan, 'bad language'); }
         return this.send(id, { t: 'stopped', left: RULES.strikes - list.length });
       }
-      const rec = this.recent.get(id); if (rec) { rec.said.push(text); if (rec.said.length > 5) rec.said.shift(); }
-      const table = tableOf(p.seat);
-      for (const v of this.visitors) {
-        const o = this.people.get(v);
-        if (!o) continue;
-        const same = tableOf(o.seat) === table;
+      const rec = this.recent.get(id); if (rec) { rec.said.push(f ? '(private) ' + text : text); if (rec.said.length > 5) rec.said.shift(); }
+      const table = tableOf(p.seat), n = this.said = (this.said || 0) + 1;
+      if (p.away) this.here(id);
+      const mark = f ? { to: f.id, toName: f.name } : {};
+      for (const o of f ? [p, f] : this.people.values()) {
+        const v = o.id, same = tableOf(o.seat) === table;
         if (this.apart(id, v)) continue;
+        if (same) { o.chat.push({ n, id, name: p.name, text, ...mark }); if (o.chat.length > 150) o.chat.shift(); } // kept until they leave, so a call doesn't lose the chat
         if (same && v !== id) rec?.heard.add(this.keyOf(v));
-        this.send(v, same ? { t: 'say', id, name: p.name, text } : { t: 'murmur', id });
+        if (this.visitors.has(v)) this.send(v, same ? { t: 'say', n, id, name: p.name, text, ...mark } : { t: 'murmur', id });
       }
     }
     remove(id) {
@@ -274,10 +310,14 @@
     tick() {
       const now = this.now(); let changed = false;
       for (const g of [...this.choosing.values()]) if (g.until <= now) this.sit(g.id);
-      for (const p of [...this.people.values()]) if ((p.ends <= now || p.away) && !(p.hold > now)) {
+      for (const p of [...this.people.values()]) {
+        if (p.hid && !p.away && now - p.hid > AWAY.notice) { this.step(p, p.hid); changed = true; }
+        if (p.paused && now - p.awayAt >= p.left) this.unpause(p);
+        const waited = p.off && this.queue.length && now - p.awayAt > AWAY.busy;
+        if (p.hold > now || !(waited || (!p.paused && (p.off || p.ends <= now)))) continue;
         for (const o of this.orders.values()) if (o.state === 'offered' && (o.by === p.id || o.to === p.id)) this.drop(o);
         this.gone(p.id); this.people.delete(p.id); changed = true;
-        this.send(p.id, { t: 'bye', why: 'time' });
+        this.send(p.id, { t: 'bye', why: 'time' }); if (p.off) this.keys.delete(p.id);
       }
       if (changed) { this.admit(); this.broadcast(); }
       for (const o of this.orders.values()) {
@@ -296,7 +336,7 @@
     state() {
       return {
         t: 'state', cap: this.cap, choosing: this.choosing.size, now: this.now(), waiting: this.queue.length,
-        people: [...this.people.values()].map(({ id, name, look, seat, ate, plates }) => ({ id, name, look, seat, ate, plates }))
+        people: [...this.people.values()].map(({ id, name, look, seat, ate, plates, away }) => ({ id, name, look, seat, ate, plates, away: !!away }))
       };
     }
     broadcast() {
@@ -306,6 +346,6 @@
       this.queue.forEach((q, i) => this.send(q.id, { t: 'wait', pos: i + 1, free: ends[i % ends.length] || this.now(), now: this.now() }));
     }
   }
-  Object.assign(Cafe, { TABLES, START, tableOf, LOOKS, REASONS, RULES, MENU, SHOP });
+  Object.assign(Cafe, { TABLES, START, tableOf, LOOKS, REASONS, RULES, MENU, SHOP, AWAY });
   return Cafe;
 });
