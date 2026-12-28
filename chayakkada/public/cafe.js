@@ -17,6 +17,7 @@
   const RULES = {
     strikes: 3, strikeBan: 10 * MIN,   // blocked messages in an hour before being shown out, and for how long
     reports: 3, reportBan: 24 * HOUR,  // different people reporting someone in a day before being shown out, and for how long
+    perNetwork: 10,                    // places one internet connection can hold, so nobody fills the café alone
     remember: 10 * MIN                 // how long someone can still be reported after leaving
   };
 
@@ -62,7 +63,7 @@
       this.bans = new Map();      // key -> until
       this.recent = new Map();    // id -> {key, name, said, heard, left}
     }
-    connect(id, net = id) { this.visitors.add(id); this.keys.set(id, { key: id, net }); this.send(id, this.state()); this.send(id, { t: 'shop', mode: this.pay ? this.pay.mode : null }); }
+    connect(id, net = id, addr = id) { this.visitors.add(id); this.keys.set(id, { key: id, net, addr }); this.send(id, this.state()); this.send(id, { t: 'shop', mode: this.pay ? this.pay.mode : null }); }
     identify(id, key) {
       const k = this.keys.get(id);
       if (k && !this.people.has(id) && !this.choosing.has(id) && !this.queue.some(q => q.id === id) && typeof key === 'string' && /^[\w-]{16,64}$/.test(key)) k.key = key;
@@ -202,7 +203,7 @@
       const list = (this.reports.get(r.key) || []).filter(x => now - x.at < 24 * HOUR);
       if (!list.some(x => x.by === me.key)) {
         list.push({ by: me.key, net: me.net, at: now }); this.reports.set(r.key, list);
-        this.log('report', { name: r.name, reason: REASONS[reason] || REASONS[REASONS.length - 1], said: r.said, reportsToday: list.length });
+        this.log('report', { name: r.name, reason: (Number.isInteger(reason) && REASONS[reason]) || REASONS[REASONS.length - 1], said: r.said, reportsToday: list.length });
       }
       if (p) this.block(id, target);
       this.send(id, { t: 'reported', id: target, name: r.name });
@@ -220,6 +221,8 @@
       if (this.filter(name)) return this.send(id, { t: 'error', text: 'Please choose a different name.' });
       look = Number.isInteger(look) && look >= 0 && look < LOOKS ? look : 0;
       const guest = { id, name, look };
+      const addr = this.keys.get(id)?.addr, held = i => this.keys.get(i)?.addr === addr;
+      if ([...this.people.keys(), ...this.choosing.keys(), ...this.queue.map(q => q.id)].filter(held).length >= RULES.perNetwork) return this.send(id, { t: 'error', text: 'Too many guests are here from your internet connection. Try again in a few minutes, or switch between Wi-Fi and mobile data.' });
       this.queue.push(guest); this.admit(); this.broadcast();
     }
     count() { return this.people.size + this.choosing.size; } // someone choosing already has a place kept

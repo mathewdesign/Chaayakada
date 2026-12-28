@@ -70,6 +70,14 @@ In Razorpay add a webhook to `https://YOUR-ADDRESS/razorpay` for the event `paym
 
 Logs to watch: `[PAID]`, `[REFUNDED]` and `[PAYMENT NEEDS A LOOK]` (handle that one by hand in Razorpay).
 
+## Security
+
+- Browsers are told to run only this site's own scripts and never to show it inside another site.
+- One internet connection can hold 10 places (`perNetwork` in `public/cafe.js`) and 40 open connections (`LIMIT` in `server.js`).
+- Visitor addresses are used only as scrambled codes in memory, never stored.
+- Keep passwords and keys in the host's Environment settings, never in these files.
+- Look for `[ERROR]` in the logs now and then, and run `npm audit` every month or two.
+
 ## Safety
 
 - **Adults only:** visitors must tick "I am 18 or older" before walking in. This is their word, not proof of age.
